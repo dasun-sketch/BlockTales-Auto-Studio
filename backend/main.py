@@ -10,11 +10,14 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
+from dotenv import load_dotenv
 
 from backend.database import ROOT_DIR, get_connection, init_db, row_to_dict
 from backend.ai_provider import generate_with_openrouter, is_configured as openrouter_configured
 from backend.media_engine import EXPORT_DIR, find_ffmpeg, render_short, synthesize_voice
 from backend.story_engine import build_story, validate_story
+
+load_dotenv(ROOT_DIR / ".env")
 
 
 @asynccontextmanager

@@ -1,0 +1,16 @@
+import unittest
+
+from backend.main import app
+
+
+class AppImportTests(unittest.TestCase):
+    def test_core_production_routes_are_registered(self):
+        routes = {route.path for route in app.routes}
+        self.assertIn("/api/projects/{project_id}/generate", routes)
+        self.assertIn("/api/projects/{project_id}/render", routes)
+        self.assertIn("/api/characters/rook/assets", routes)
+        self.assertIn("/api/batches/{batch_id}/run", routes)
+
+
+if __name__ == "__main__":
+    unittest.main()

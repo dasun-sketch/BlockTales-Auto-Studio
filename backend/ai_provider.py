@@ -65,5 +65,5 @@ def generate_with_openrouter(title: str, concept: str, story_type: str) -> dict 
         result.setdefault("hook", scenes[0].get("narration", ""))
         result["narration"] = " ".join(scene.get("narration", "").strip() for scene in scenes)
         return result
-    except (urllib.error.URLError, TimeoutError, KeyError, ValueError, TypeError, IndexError):
+    except Exception:
         return None

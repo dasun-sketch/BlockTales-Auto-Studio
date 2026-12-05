@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import io
+from datetime import datetime
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
@@ -16,6 +17,7 @@ from backend.database import ROOT_DIR, get_connection, init_db, row_to_dict
 from backend.ai_provider import generate_with_openrouter, is_configured as openrouter_configured
 from backend.media_engine import EXPORT_DIR, find_ffmpeg, render_short, synthesize_voice
 from backend.story_engine import build_story, validate_story
+from backend.youtube_service import credentials_status, connect_youtube, save_client_secret, upload_video as youtube_upload
 
 load_dotenv(ROOT_DIR / ".env")
 
@@ -54,6 +56,17 @@ class ScriptUpdate(BaseModel):
     narration: str = Field(default="", max_length=12000)
     disclaimer: str = Field(default="", max_length=2000)
     scenes: list[dict] = Field(default_factory=list, max_length=20)
+
+
+class YouTubeUploadRequest(BaseModel):
+    export_id: int = Field(gt=0)
+    title: str = Field(min_length=1, max_length=100)
+    description: str = Field(default="", max_length=5000)
+    tags: list[str] = Field(default_factory=list, max_length=30)
+    privacy_status: Literal["private", "unlisted", "public"] = "private"
+    publish_at: datetime | None = None
+    approved: bool = False
+    confirmation: str = ""
 
 
 def _project_or_404(db, project_id: int):
@@ -400,6 +413,70 @@ def get_rook_asset(file_name: str):
     if not target.is_file():
         raise HTTPException(status_code=404, detail="Character asset not found.")
     return FileResponse(target)
+
+
+
+
+@app.get("/api/youtube/status")
+def youtube_status():
+    return credentials_status()
+
+
+@app.post("/api/youtube/credentials")
+async def upload_youtube_credentials(file: UploadFile = File(...)):
+    data = await file.read(1024 * 1024 + 1)
+    if len(data) > 1024 * 1024:
+        raise HTTPException(status_code=413, detail="OAuth client JSON must be 1 MB or smaller.")
+    try:
+        save_client_secret(data)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return credentials_status()
+
+
+@app.post("/api/youtube/connect")
+def connect_youtube_channel():
+    try:
+        return connect_youtube()
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.get("/api/youtube/published")
+def list_published_videos():
+    with get_connection() as db:
+        rows = db.execute(
+            "SELECT v.*,e.file_name FROM published_videos v "
+            "JOIN exports e ON e.id=v.export_id ORDER BY v.created_at DESC"
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+@app.post("/api/youtube/upload")
+def publish_approved_video(payload: YouTubeUploadRequest):
+    if not payload.approved or payload.confirmation.strip() != "PUBLISH":
+        raise HTTPException(status_code=403, detail="Explicit approval is required. Confirm with the word PUBLISH.")
+    if payload.publish_at and payload.privacy_status != "private":
+        raise HTTPException(status_code=400, detail="Scheduled uploads must remain private until the scheduled time.")
+    with get_connection() as db:
+        export = db.execute("SELECT * FROM exports WHERE id=?", (payload.export_id,)).fetchone()
+        if export is None:
+            raise HTTPException(status_code=404, detail="Export not found.")
+    video_path = Path(export["file_path"]).resolve()
+    if not video_path.is_relative_to(EXPORT_DIR.resolve()):
+        raise HTTPException(status_code=400, detail="Export path is outside the studio exports folder.")
+    try:
+        result = youtube_upload(video_path, payload.title.strip(), payload.description,
+                                payload.tags, payload.privacy_status, payload.publish_at)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    with get_connection() as db:
+        db.execute(
+            "INSERT INTO published_videos(export_id,video_id,video_url,privacy_status,scheduled) VALUES(?,?,?,?,?)",
+            (payload.export_id, result["video_id"], result["url"], result["privacy_status"],
+             1 if result["scheduled"] else 0),
+        )
+    return {"status": "uploaded", **result}
 
 
 @app.get("/api/settings")

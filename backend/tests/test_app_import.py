@@ -12,6 +12,8 @@ class AppImportTests(unittest.TestCase):
         self.assertIn("/api/batches/{batch_id}/run", routes)
         self.assertIn("/api/audio/{file_name}", routes)
         self.assertIn("/api/characters/rook/assets/{file_name}", routes)
+        self.assertIn("/api/youtube/upload", routes)
+        self.assertIn("/api/youtube/connect", routes)
 
 
 if __name__ == "__main__":

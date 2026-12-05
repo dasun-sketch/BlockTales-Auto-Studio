@@ -201,6 +201,17 @@ def generate_voice(project_id: int):
     return {"status": "ready", "file_name": audio_path.name, "voice": result["voice"]}
 
 
+
+@app.get("/api/audio/{file_name}")
+def download_audio(file_name: str):
+    if Path(file_name).name != file_name or not file_name.lower().endswith(".wav"):
+        raise HTTPException(status_code=400, detail="Invalid audio filename.")
+    path = ROOT_DIR / "exports" / "audio" / file_name
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Audio file not found.")
+    return FileResponse(path, media_type="audio/wav", filename=file_name)
+
+
 @app.post("/api/projects/{project_id}/render")
 def render_project(project_id: int):
     with get_connection() as db:

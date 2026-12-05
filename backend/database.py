@@ -3,7 +3,6 @@ from __future__ import annotations
 import os
 import sqlite3
 from pathlib import Path
-from typing import Iterator
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = Path(os.getenv("BLOCKTALES_DATA_DIR", ROOT_DIR / "data"))
@@ -31,7 +30,6 @@ def init_db() -> None:
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
-
             CREATE TABLE IF NOT EXISTS batches (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL,
@@ -39,7 +37,6 @@ def init_db() -> None:
                 status TEXT NOT NULL DEFAULT 'draft',
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
-
             CREATE TABLE IF NOT EXISTS batch_items (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 batch_id INTEGER NOT NULL REFERENCES batches(id) ON DELETE CASCADE,
@@ -48,11 +45,29 @@ def init_db() -> None:
                 status TEXT NOT NULL DEFAULT 'queued',
                 UNIQUE(batch_id, position)
             );
-
-            CREATE INDEX IF NOT EXISTS idx_projects_updated
-                ON projects(updated_at DESC);
-            CREATE INDEX IF NOT EXISTS idx_batches_created
-                ON batches(created_at DESC);
+            CREATE TABLE IF NOT EXISTS project_scripts (
+                project_id INTEGER PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+                logline TEXT NOT NULL DEFAULT '',
+                hook TEXT NOT NULL DEFAULT '',
+                narration TEXT NOT NULL DEFAULT '',
+                disclaimer TEXT NOT NULL DEFAULT '',
+                scenes_json TEXT NOT NULL DEFAULT '[]',
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS exports (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+                file_name TEXT NOT NULL,
+                file_path TEXT NOT NULL,
+                size_bytes INTEGER NOT NULL DEFAULT 0,
+                width INTEGER NOT NULL,
+                height INTEGER NOT NULL,
+                fps INTEGER NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE INDEX IF NOT EXISTS idx_projects_updated ON projects(updated_at DESC);
+            CREATE INDEX IF NOT EXISTS idx_batches_created ON batches(created_at DESC);
+            CREATE INDEX IF NOT EXISTS idx_exports_project ON exports(project_id, created_at DESC);
             """
         )
 

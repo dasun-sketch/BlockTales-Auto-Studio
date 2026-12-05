@@ -65,6 +65,15 @@ def init_db() -> None:
                 fps INTEGER NOT NULL,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
+            CREATE TABLE IF NOT EXISTS published_videos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                export_id INTEGER NOT NULL REFERENCES exports(id) ON DELETE CASCADE,
+                video_id TEXT NOT NULL,
+                video_url TEXT NOT NULL,
+                privacy_status TEXT NOT NULL,
+                scheduled INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
             CREATE INDEX IF NOT EXISTS idx_projects_updated ON projects(updated_at DESC);
             CREATE INDEX IF NOT EXISTS idx_batches_created ON batches(created_at DESC);
             CREATE INDEX IF NOT EXISTS idx_exports_project ON exports(project_id, created_at DESC);

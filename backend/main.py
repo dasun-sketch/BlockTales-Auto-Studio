@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import json
+import io
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -277,6 +278,56 @@ def add_project_to_batch(batch_id: int, project_id: int):
         except Exception as exc:
             raise HTTPException(status_code=409, detail="Project is already in this batch.") from exc
     return {"status": "added", "batch_id": batch_id, "project_id": project_id}
+
+
+
+CHARACTER_ASSET_DIR = ROOT_DIR / "assets" / "characters" / "rook"
+ALLOWED_IMAGE_TYPES = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}
+
+
+@app.get("/api/characters/rook/assets")
+def list_rook_assets():
+    CHARACTER_ASSET_DIR.mkdir(parents=True, exist_ok=True)
+    assets = []
+    for path in sorted(CHARACTER_ASSET_DIR.iterdir()):
+        if path.is_file() and path.suffix.lower() in {".png", ".jpg", ".webp"}:
+            assets.append({"name": path.name, "url": f"/api/characters/rook/assets/{path.name}",
+                           "size_bytes": path.stat().st_size})
+    return {"character_id": "BT-001", "assets": assets}
+
+
+@app.post("/api/characters/rook/assets", status_code=201)
+async def upload_rook_asset(slot: str = Form(...), file: UploadFile = File(...)):
+    allowed_slots = {"front", "side", "back", "idle", "happy", "angry", "surprised", "walk"}
+    if slot not in allowed_slots:
+        raise HTTPException(status_code=400, detail="Choose a supported character asset slot.")
+    extension = ALLOWED_IMAGE_TYPES.get(file.content_type or "")
+    if not extension:
+        raise HTTPException(status_code=415, detail="Upload a PNG, JPEG or WebP image.")
+    data = await file.read(8 * 1024 * 1024 + 1)
+    if len(data) > 8 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Character images must be 8 MB or smaller.")
+    try:
+        from PIL import Image
+        image = Image.open(io.BytesIO(data))
+        image.verify()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="The uploaded file is not a valid image.") from exc
+    CHARACTER_ASSET_DIR.mkdir(parents=True, exist_ok=True)
+    target = CHARACTER_ASSET_DIR / f"{slot}{extension}"
+    target.write_bytes(data)
+    return {"status": "uploaded", "slot": slot, "name": target.name,
+            "size_bytes": len(data), "url": f"/api/characters/rook/assets/{target.name}"}
+
+
+@app.get("/api/characters/rook/assets/{file_name}")
+def get_rook_asset(file_name: str):
+    if Path(file_name).name != file_name or Path(file_name).suffix.lower() not in {".png", ".jpg", ".webp"}:
+        raise HTTPException(status_code=400, detail="Invalid character asset name.")
+    target = CHARACTER_ASSET_DIR / file_name
+    if not target.is_file():
+        raise HTTPException(status_code=404, detail="Character asset not found.")
+    return FileResponse(target)
 
 
 @app.get("/api/settings")

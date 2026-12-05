@@ -1,250 +1,234 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
-  Activity, Archive, ArrowUpRight, BookOpen, Boxes, Check, ChevronDown,
-  Clapperboard, Clock3, Film, FolderKanban, Gauge, HelpCircle, Layers3,
-  Menu, Mic2, Plus, RefreshCw, Settings2, ShieldCheck, Sparkles, Upload,
-  Video, WandSparkles, X
+  Activity, ArrowUpRight, BookOpen, Boxes, Check, ChevronDown, Clapperboard,
+  Download, FileVideo, FolderKanban, Gauge, Layers3, Mic2, Plus, RefreshCw,
+  Settings2, ShieldCheck, Sparkles, Upload, Video, WandSparkles, X, Save,
+  Play, AlertTriangle, Clock3
 } from "lucide-react";
 
 const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
-
 const nav = [
   { label: "Overview", icon: Gauge },
-  { label: "Story Studio", icon: BookOpen, soon: true },
-  { label: "Character Studio", icon: Boxes, soon: true },
-  { label: "Scene Studio", icon: Layers3, soon: true },
-  { label: "Voice Studio", icon: Mic2, soon: true },
-  { label: "Video Studio", icon: Clapperboard, soon: true },
+  { label: "Story Studio", icon: BookOpen },
+  { label: "Character Studio", icon: Boxes },
+  { label: "Scene Studio", icon: Layers3 },
+  { label: "Voice Studio", icon: Mic2 },
+  { label: "Video Studio", icon: Clapperboard },
   { label: "Batch Manager", icon: FolderKanban },
-  { label: "Publishing", icon: Upload, soon: true },
+  { label: "Publishing", icon: Upload },
 ];
 
-function App() {
+async function api(path, options = {}) {
+  const response = await fetch(API + path, {
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+    ...options
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    const detail = body.detail;
+    throw new Error(typeof detail === "string" ? detail : detail?.message || JSON.stringify(detail) || `Request failed (${response.status})`);
+  }
+  if (response.status === 204) return null;
+  return response.json();
+}
+
+export default function App() {
   const [section, setSection] = useState("Overview");
   const [overview, setOverview] = useState(null);
   const [projects, setProjects] = useState([]);
   const [batches, setBatches] = useState([]);
+  const [exportsList, setExportsList] = useState([]);
+  const [capabilities, setCapabilities] = useState(null);
   const [health, setHealth] = useState("checking");
+  const [selectedId, setSelectedId] = useState("");
+  const [script, setScript] = useState(null);
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState("");
   const [modal, setModal] = useState("");
   const [title, setTitle] = useState("");
   const [concept, setConcept] = useState("");
   const [storyType, setStoryType] = useState("fiction");
-  const [batchName, setBatchName] = useState("New production batch");
-  const [notice, setNotice] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [batchName, setBatchName] = useState("Shorts batch");
+  const [batchTarget, setBatchTarget] = useState(10);
 
-  async function request(path, options = {}) {
-    const response = await fetch(API + path, {
-      headers: { "Content-Type": "application/json", ...(options.headers || {}) },
-      ...options
-    });
-    if (!response.ok) {
-      const body = await response.json().catch(() => ({}));
-      throw new Error(body.detail || `Request failed (${response.status})`);
-    }
-    if (response.status === 204) return null;
-    return response.json();
-  }
+  const selectedProject = projects.find(p => String(p.id) === String(selectedId));
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     try {
-      const [o, p, b, h] = await Promise.all([
-        request("/api/overview"), request("/api/projects"),
-        request("/api/batches"), request("/api/health")
+      const [o,p,b,e,h,c] = await Promise.all([
+        api("/api/overview"), api("/api/projects"), api("/api/batches"),
+        api("/api/exports"), api("/api/health"), api("/api/capabilities")
       ]);
-      setOverview(o); setProjects(p); setBatches(b); setHealth(h.status);
+      setOverview(o); setProjects(p); setBatches(b); setExportsList(e);
+      setHealth(h.status); setCapabilities(c);
+      setSelectedId(current => current || (p[0] ? String(p[0].id) : ""));
     } catch (error) {
-      setHealth("offline");
-      setNotice(error.message + " — start the backend to connect the studio.");
-    } finally { setLoading(false); }
-  }
+      setHealth("offline"); setNotice(error.message + " — start the backend to connect the studio.");
+    }
+  }, []);
 
-  useEffect(() => { refresh(); }, []);
+  useEffect(() => { refresh(); }, [refresh]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadScript() {
+      if (!selectedId) { setScript(null); return; }
+      try {
+        const value = await api(`/api/projects/${selectedId}/script`);
+        if (!cancelled) setScript(value);
+      } catch {
+        if (!cancelled) setScript(null);
+      }
+    }
+    loadScript();
+    return () => { cancelled = true; };
+  }, [selectedId]);
 
   async function createProject(event) {
     event.preventDefault();
+    setBusy("create");
     try {
-      await request("/api/projects", {
-        method: "POST",
-        body: JSON.stringify({ title, concept, story_type: storyType })
-      });
-      setTitle(""); setConcept(""); setModal("");
-      setNotice("Project created.");
-      refresh();
-    } catch (error) { setNotice(error.message); }
+      const project = await api("/api/projects", { method:"POST", body:JSON.stringify({title,concept,story_type:storyType}) });
+      await refresh(); setSelectedId(String(project.id)); setTitle(""); setConcept(""); setModal("");
+      setSection("Story Studio"); setNotice("Project created. Generate its first story draft when you're ready.");
+    } catch (e) { setNotice(e.message); }
+    finally { setBusy(""); }
   }
 
   async function createBatch(event) {
-    event.preventDefault();
+    event.preventDefault(); setBusy("batch");
     try {
-      await request("/api/batches", {
-        method: "POST",
-        body: JSON.stringify({ name: batchName, target_count: 10 })
-      });
-      setModal(""); setNotice("Batch created."); refresh();
-    } catch (error) { setNotice(error.message); }
+      await api("/api/batches", { method:"POST", body:JSON.stringify({name:batchName,target_count:Number(batchTarget)}) });
+      await refresh(); setModal(""); setNotice("Production batch created.");
+    } catch (e) { setNotice(e.message); }
+    finally { setBusy(""); }
+  }
+
+  async function generateScript() {
+    if (!selectedId) return setNotice("Create or select a project first.");
+    setBusy("generate");
+    try {
+      const value = await api(`/api/projects/${selectedId}/generate`, {method:"POST"});
+      setScript(value); await refresh(); setNotice("Draft generated. Review and edit it before production.");
+    } catch (e) { setNotice(e.message); }
+    finally { setBusy(""); }
+  }
+
+  async function saveScript() {
+    if (!selectedId || !script) return;
+    setBusy("save");
+    try {
+      const payload = {logline:script.logline || "",hook:script.hook || "",narration:script.narration || "",
+        disclaimer:script.disclaimer || "",scenes:script.scenes || []};
+      const saved = await api(`/api/projects/${selectedId}/script`, {method:"PUT",body:JSON.stringify(payload)});
+      setScript(saved); await refresh(); setNotice("Script and scene plan saved locally.");
+    } catch (e) { setNotice(e.message); }
+    finally { setBusy(""); }
+  }
+
+  async function runAction(kind) {
+    if (!selectedId) return setNotice("Create or select a project first.");
+    setBusy(kind);
+    try {
+      if (kind === "voice") {
+        const result = await api(`/api/projects/${selectedId}/voice`, {method:"POST"});
+        setNotice(`Narration generated: ${result.file_name} · ${result.voice}`);
+      } else if (kind === "render") {
+        if (script) await saveScript();
+        const result = await api(`/api/projects/${selectedId}/render`, {method:"POST"});
+        setNotice(`Video exported: ${result.file_name} (${Math.round(result.size_bytes/1024)} KB)`);
+        await refresh(); setSection("Video Studio");
+      }
+    } catch (e) { setNotice(e.message); }
+    finally { setBusy(""); }
   }
 
   async function deleteProject(id) {
-    if (!window.confirm("Delete this project? This cannot be undone.")) return;
-    try { await request(`/api/projects/${id}`, { method: "DELETE" }); refresh(); }
-    catch (error) { setNotice(error.message); }
+    if (!window.confirm("Delete this project and its saved scripts/exports?")) return;
+    try { await api(`/api/projects/${id}`,{method:"DELETE"}); if(String(id)===selectedId){setSelectedId("");setScript(null);} await refresh(); }
+    catch(e){setNotice(e.message);}
   }
 
-  const activeSection = nav.find(item => item.label === section);
-  const pageSubtitle = useMemo(() => ({
-    "Overview": "Your production desk, from first idea to final upload.",
-    "Batch Manager": "Organise upcoming Shorts into manageable production runs."
-  }[section] || "This workspace is planned for a later production phase."), [section]);
+  function updateScene(index, key, value) {
+    setScript(current => ({...current,scenes:current.scenes.map((scene,i)=>i===index?{...scene,[key]:value}:scene)}));
+  }
 
-  return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-mark">B<span>.</span></div>
-          <div><div className="brand-name">BLOCKTALES</div><div className="brand-sub">AUTO STUDIO</div></div>
+  const heading = {
+    "Overview":"Your production desk, from first idea to final upload.",
+    "Story Studio":"Create, shape and approve the stories behind your Shorts.",
+    "Character Studio":"Manage recurring characters and visual identity.",
+    "Scene Studio":"Shape the visual beats that carry each story.",
+    "Voice Studio":"Generate narration with your laptop's built-in speech engine.",
+    "Video Studio":"Render, review and collect your vertical video exports.",
+    "Batch Manager":"Organise projects into sequential production runs.",
+    "Publishing":"Review exports and prepare your approved upload workflow.",
+    "Settings":"Studio configuration and local engine status."
+  }[section];
+
+  return <div className="app-shell">
+    <aside className="sidebar">
+      <div className="brand"><div className="brand-mark">B<span>.</span></div><div><div className="brand-name">BLOCKTALES</div><div className="brand-sub">AUTO STUDIO</div></div></div>
+      <div className="workspace-label">WORKSPACE</div>
+      <nav className="nav-list">{nav.map(({label,icon:Icon})=><button key={label} className={`nav-item ${section===label?"selected":""}`} onClick={()=>setSection(label)}><Icon size={17}/><span>{label}</span></button>)}</nav>
+      <div className="sidebar-bottom"><button className={`nav-item ${section==="Settings"?"selected":""}`} onClick={()=>setSection("Settings")}><Settings2 size={17}/><span>Settings</span></button>
+        <div className="profile-card"><div className="profile-avatar">BT</div><div className="profile-copy"><strong>BlockTales</strong><span>Creator workspace</span></div><ChevronDown size={15}/></div>
+        <div className="version">LOCAL BUILD · v0.2.0</div>
+      </div>
+    </aside>
+
+    <main className="main-area">
+      <header className="topbar"><div className="breadcrumb">BlockTales <span>/</span> {section}</div>
+        <div className="top-actions"><div className={`connection ${health==="ok"?"online":"offline"}`}><span className="connection-dot"/>{health==="ok"?"Local engine connected":health==="checking"?"Connecting…":"Engine offline"}</div><button className="icon-button" onClick={refresh} aria-label="Refresh"><RefreshCw size={16}/></button></div>
+      </header>
+
+      <div className="page-content">
+        <div className="page-heading"><div><div className="eyebrow">CREATOR WORKSPACE <span>·</span> LOCAL PRODUCTION</div><h1>{section}</h1><p>{heading}</p></div>
+          <div className="heading-actions">{section==="Batch Manager"?<button className="primary-button" onClick={()=>setModal("batch")}><Plus size={16}/> New batch</button>:<button className="primary-button" onClick={()=>setModal("project")}><Plus size={16}/> New project</button>}</div>
         </div>
-        <div className="workspace-label">WORKSPACE</div>
-        <nav className="nav-list">
-          {nav.map(({ label, icon: Icon, soon }) => (
-            <button key={label} className={`nav-item ${section === label ? "selected" : ""}`}
-              onClick={() => setSection(label)}>
-              <Icon size={17} strokeWidth={1.8} />
-              <span>{label}</span>
-              {soon && <span className="nav-soon">SOON</span>}
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-bottom">
-          <button className="nav-item" onClick={() => setSection("Settings")}><Settings2 size={17}/>Settings</button>
-          <div className="profile-card">
-            <div className="profile-avatar">BT</div>
-            <div className="profile-copy"><strong>BlockTales</strong><span>Creator workspace</span></div>
-            <ChevronDown size={15} />
-          </div>
-          <div className="version">LOCAL BUILD · v0.1.0</div>
-        </div>
-      </aside>
+        {notice&&<div className="notice"><span>{notice}</span><button onClick={()=>setNotice("")}><X size={14}/></button></div>}
 
-      <main className="main-area">
-        <header className="topbar">
-          <div className="breadcrumb">BlockTales <span>/</span> {section}</div>
-          <div className="top-actions">
-            <div className={`connection ${health === "ok" ? "online" : "offline"}`}>
-              <span className="connection-dot" />{health === "ok" ? "Local engine connected" : health === "checking" ? "Connecting…" : "Engine offline"}
-            </div>
-            <button className="icon-button" aria-label="Refresh" onClick={refresh}><RefreshCw size={16}/></button>
-          </div>
-        </header>
+        {section==="Overview"&&<Overview overview={overview} projects={projects} exportsList={exportsList} onCreate={()=>setModal("project")} onOpen={id=>{setSelectedId(String(id));setSection("Story Studio");}}/>}
+        {section==="Story Studio"&&<StoryStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} selectedProject={selectedProject} script={script} setScript={setScript} onGenerate={generateScript} onSave={saveScript} onDelete={deleteProject} busy={busy}/>}
+        {section==="Character Studio"&&<CharacterStudio/>}
+        {section==="Scene Studio"&&<SceneStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} script={script} updateScene={updateScene} onSave={saveScript} busy={busy}/>}
+        {section==="Voice Studio"&&<VoiceStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} script={script} onVoice={()=>runAction("voice")} busy={busy}/>}
+        {section==="Video Studio"&&<VideoStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} exportsList={exportsList} onRender={()=>runAction("render")} busy={busy} capabilities={capabilities}/>}
+        {section==="Batch Manager"&&<BatchManager batches={batches} projects={projects} onCreate={()=>setModal("batch")}/>}
+        {section==="Publishing"&&<Publishing exportsList={exportsList}/>}
+        {section==="Settings"&&<Settings capabilities={capabilities}/>}
+        <footer className="footer"><span>BLOCKTALES AUTO STUDIO <b>·</b> EVERY BLOCK HAS A STORY.</span><span>LOCAL-FIRST · APPROVAL REQUIRED</span></footer>
+      </div>
+    </main>
 
-        <div className="page-content">
-          <div className="page-heading">
-            <div><div className="eyebrow">CREATOR WORKSPACE <span>·</span> PHASE 1</div>
-              <h1>{section}</h1><p>{pageSubtitle}</p></div>
-            <div className="heading-actions">
-              {section === "Batch Manager" ?
-                <button className="primary-button" onClick={() => setModal("batch")}><Plus size={16}/> New batch</button> :
-                <button className="primary-button" onClick={() => setModal("project")}><Plus size={16}/> New project</button>}
-            </div>
-          </div>
-
-          {notice && <div className="notice"><span>{notice}</span><button onClick={() => setNotice("")}><X size={14}/></button></div>}
-
-          {section === "Overview" ? (
-            <>
-              <section className="welcome-panel">
-                <div className="welcome-copy"><div className="welcome-kicker"><Sparkles size={14}/> YOUR NEXT STORY STARTS HERE</div>
-                  <h2>Make something<br/><em>worth watching.</em></h2>
-                  <p>Build your stories, shape your scenes, and bring every block to life — one Short at a time.</p>
-                  <button className="light-button" onClick={() => setModal("project")}>Create a story <ArrowUpRight size={16}/></button>
-                </div>
-                <div className="welcome-art" aria-label="Abstract BlockTales brand artwork">
-                  <div className="art-grid"></div><div className="art-block block-one"></div>
-                  <div className="art-block block-two"></div><div className="art-block block-three"></div>
-                  <div className="art-caption">EVERY BLOCK<br/>HAS A STORY<span>■</span></div>
-                </div>
-                <div className="welcome-index">01 <span>/</span> 08</div>
-              </section>
-
-              <div className="section-row"><div><h3>Studio overview</h3><p>A quick look at your production workspace.</p></div><span className="live-label"><i/> LIVE DATA</span></div>
-              <div className="stats-grid">
-                <Stat icon={BookOpen} label="STORY PROJECTS" value={overview?.project_count ?? "—"} note="Ideas in your library"/>
-                <Stat icon={FolderKanban} label="PRODUCTION BATCHES" value={overview?.batch_count ?? "—"} note="Planned production runs"/>
-                <Stat icon={Activity} label="ACTIVE BATCHES" value={overview?.active_batches ?? "—"} note="Currently processing"/>
-                <Stat icon={Video} label="EXPORTED VIDEOS" value="0" note="Export engine coming later"/>
-              </div>
-
-              <div className="content-grid">
-                <section className="panel project-panel">
-                  <div className="panel-heading"><div><h3>Recent projects</h3><p>Your latest story ideas.</p></div>
-                    <button className="text-button" onClick={() => setSection("Story Studio")}>View all <ArrowUpRight size={14}/></button></div>
-                  {projects.length ? <div className="project-list">{projects.slice(0,5).map(project =>
-                    <div className="project-row" key={project.id}><div className="project-icon"><BookOpen size={17}/></div>
-                      <div className="project-info"><strong>{project.title}</strong><span>{project.story_type === "real_life" ? "Real-life story" : "Fictional story"} · {project.status}</span></div>
-                      <button className="delete-button" onClick={() => deleteProject(project.id)} aria-label="Delete project"><X size={15}/></button>
-                    </div>)}</div> :
-                    <div className="empty-state"><div className="empty-icon"><BookOpen size={21}/></div><strong>No stories yet</strong><span>Your next idea belongs here.</span><button onClick={() => setModal("project")}>Create your first project <ArrowUpRight size={14}/></button></div>}
-                </section>
-
-                <section className="panel pipeline-panel">
-                  <div className="panel-heading"><div><h3>Production pipeline</h3><p>The path from idea to upload.</p></div><span className="phase-tag">ROADMAP</span></div>
-                  <div className="pipeline">
-                    {[
-                      ["01","Story development","Scripts & story structure",true],
-                      ["02","Character & scenes","ROOK and 2.5D staging",false],
-                      ["03","Voice & video","Narration, captions & edit",false],
-                      ["04","Review & publish","Your approval before upload",false]
-                    ].map(([n,name,desc,done]) => <div className="pipeline-step" key={n}>
-                      <div className={`step-number ${done ? "done" : ""}`}>{done ? <Check size={14}/> : n}</div>
-                      <div><strong>{name}</strong><span>{desc}</span></div><span className="step-state">{done ? "READY" : "PLANNED"}</span>
-                    </div>)}
-                  </div>
-                </section>
-              </div>
-            </>
-          ) : section === "Batch Manager" ? (
-            <section className="panel table-panel"><div className="panel-heading"><div><h3>Production batches</h3><p>Each batch is prepared for up to 10 Shorts.</p></div></div>
-              {batches.length ? <div className="batch-list">{batches.map(batch => <div className="batch-row" key={batch.id}>
-                <div className="batch-symbol"><Layers3 size={18}/></div><div className="batch-copy"><strong>{batch.name}</strong><span>{batch.item_count || 0} linked projects · target {batch.target_count}</span></div><span className="status-pill">{batch.status}</span></div>)}</div> :
-                <div className="empty-state"><div className="empty-icon"><FolderKanban size={21}/></div><strong>No batches created</strong><span>Group your upcoming stories into a production run.</span><button onClick={() => setModal("batch")}>Create a batch <ArrowUpRight size={14}/></button></div>}
-            </section>
-          ) : section === "Settings" ? (
-            <section className="panel settings-panel"><div className="panel-heading"><div><h3>Studio configuration</h3><p>Current project defaults.</p></div><span className="phase-tag">READ ONLY · PHASE 1</span></div>
-              <Setting label="Channel" value="BlockTales"/><Setting label="Tagline" value="Every Block Has a Story."/><Setting label="Visual production" value="2.5D"/><Setting label="Story AI" value="Hybrid (online + local fallback)"/><Setting label="Publishing" value="Manual approval required"/><Setting label="Batch target" value="10 videos"/><Setting label="Export target" value="720 × 1280 · 30 FPS"/><Setting label="Mascot" value="ROOK · BT-001 (assets not installed)"/>
-            </section>
-          ) : (
-            <section className="coming-panel"><div className="coming-icon">{activeSection ? <activeSection.icon size={26}/> : <WandSparkles size={26}/>}</div>
-              <div className="eyebrow">PLANNED FOR A LATER PHASE</div><h2>{section} is on the roadmap.</h2>
-              <p>This section will become functional as its production engine is implemented. Phase 1 focuses on the dashboard, project library, batches and local foundation.</p>
-              <div className="coming-note"><ShieldCheck size={16}/> Your existing projects and settings are stored locally in SQLite.</div>
-            </section>
-          )}
-
-          <footer className="footer"><span>BLOCKTALES AUTO STUDIO <b>·</b> EVERY BLOCK HAS A STORY.</span><span>BUILT FOR THE NEXT STORY.</span></footer>
-        </div>
-      </main>
-
-      {modal && <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && setModal("")}>
-        <form className="modal" onSubmit={modal === "project" ? createProject : createBatch}>
-          <div className="modal-top"><div><div className="eyebrow">NEW {modal === "project" ? "STORY PROJECT" : "PRODUCTION RUN"}</div><h2>{modal === "project" ? "Start with an idea." : "Create a batch."}</h2></div><button type="button" className="icon-button" onClick={() => setModal("")}><X size={17}/></button></div>
-          {modal === "project" ? <>
-            <label>Project title<input autoFocus required maxLength="120" value={title} onChange={e => setTitle(e.target.value)} placeholder="Give your story a name"/></label>
-            <label>Story type<select value={storyType} onChange={e => setStoryType(e.target.value)}><option value="fiction">Original fictional story</option><option value="real_life">Real-life story</option></select></label>
-            <label>Concept<textarea value={concept} onChange={e => setConcept(e.target.value)} rows="4" placeholder="What's the story about? A rough idea is enough."/></label>
-          </> : <><label>Batch name<input autoFocus required value={batchName} onChange={e => setBatchName(e.target.value)} maxLength="120"/></label><div className="batch-hint"><Layers3 size={17}/> Target size: <strong>10 Shorts</strong><span>Sequential processing will be used in a later phase.</span></div></>}
-          <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setModal("")}>Cancel</button><button className="primary-button" type="submit"><Plus size={15}/> Create {modal === "project" ? "project" : "batch"}</button></div>
-        </form>
-      </div>}
-      {loading && <div className="loading-line"/>}
-    </div>
-  );
+    {modal&&<div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&setModal("")}><form className="modal" onSubmit={modal==="project"?createProject:createBatch}>
+      <div className="modal-top"><div><div className="eyebrow">NEW {modal==="project"?"STORY PROJECT":"PRODUCTION BATCH"}</div><h2>{modal==="project"?"Start with an idea.":"Create a batch."}</h2></div><button type="button" className="icon-button" onClick={()=>setModal("")}><X size={17}/></button></div>
+      {modal==="project"?<><label>Project title<input autoFocus required maxLength="120" value={title} onChange={e=>setTitle(e.target.value)} placeholder="Give your story a name"/></label><label>Story type<select value={storyType} onChange={e=>setStoryType(e.target.value)}><option value="fiction">Original fictional story</option><option value="real_life">Real-life story draft</option></select></label><label>Story concept<textarea rows="4" value={concept} onChange={e=>setConcept(e.target.value)} placeholder="Describe the idea in a sentence or two."/></label></>:<><label>Batch name<input autoFocus required value={batchName} onChange={e=>setBatchName(e.target.value)}/></label><label>Target videos<select value={batchTarget} onChange={e=>setBatchTarget(e.target.value)}>{[5,10,15,20,30,50].map(n=><option key={n} value={n}>{n} videos</option>)}</select></label></>}
+      <div className="modal-actions"><button type="button" className="secondary-button" onClick={()=>setModal("")}>Cancel</button><button className="primary-button" type="submit" disabled={!!busy}><Plus size={15}/> Create</button></div>
+    </form></div>}
+  </div>;
 }
 
-function Stat({ icon: Icon, label, value, note }) {
-  return <div className="stat-card"><div className="stat-top"><span>{label}</span><Icon size={17}/></div><div className="stat-value">{value}</div><div className="stat-note">{note}</div></div>;
-}
-function Setting({ label, value }) {
-  return <div className="setting-row"><span>{label}</span><strong>{value}</strong></div>;
-}
+function Panel({title,subtitle,children,action}){return <section className="panel"><div className="panel-heading"><div><h3>{title}</h3>{subtitle&&<p>{subtitle}</p>}</div>{action}</div>{children}</section>}
+function Empty({title,desc,action}){return <div className="empty-state"><div className="empty-icon"><BookOpen size={21}/></div><strong>{title}</strong><span>{desc}</span>{action}</div>}
+function Stat({icon:Icon,label,value,note}){return <div className="stat-card"><div className="stat-top"><span>{label}</span><Icon size={17}/></div><div className="stat-value">{value??"—"}</div><div className="stat-note">{note}</div></div>}
+function Overview({overview,projects,exportsList,onCreate,onOpen}){return <>
+  <section className="welcome-panel"><div className="welcome-copy"><div className="welcome-kicker"><Sparkles size={14}/> YOUR NEXT STORY STARTS HERE</div><h2>Make something<br/><em>worth watching.</em></h2><p>Build your stories, shape your scenes, and bring every block to life — one Short at a time.</p><button className="light-button" onClick={onCreate}>Create a story <ArrowUpRight size={16}/></button></div><div className="welcome-art"><div className="art-grid"/><div className="art-block block-one"/><div className="art-block block-two"/><div className="art-block block-three"/><div className="art-caption">EVERY BLOCK<br/>HAS A STORY<span>■</span></div></div><div className="welcome-index">01 <span>/</span> 08</div></section>
+  <div className="section-row"><div><h3>Studio overview</h3><p>A live view of your local production workspace.</p></div><span className="live-label"><i/> LIVE DATA</span></div>
+  <div className="stats-grid"><Stat icon={BookOpen} label="STORY PROJECTS" value={overview?.project_count} note="Ideas in your library"/><Stat icon={FolderKanban} label="PRODUCTION BATCHES" value={overview?.batch_count} note="Planned production runs"/><Stat icon={Video} label="VIDEO EXPORTS" value={overview?.export_count} note="Rendered MP4 files"/><Stat icon={Activity} label="ACTIVE BATCHES" value={overview?.active_batches} note="Currently processing"/></div>
+  <div className="content-grid"><Panel title="Recent projects" subtitle="Open a project to continue production.">{projects.length?<div className="project-list">{projects.slice(0,6).map(p=><button className="project-row clickable" key={p.id} onClick={()=>onOpen(p.id)}><div className="project-icon"><BookOpen size={17}/></div><div className="project-info"><strong>{p.title}</strong><span>{p.story_type==="real_life"?"Real-life draft":"Fiction"} · {p.status}</span></div><ArrowUpRight size={15}/></button>)}</div>:<Empty title="No stories yet" desc="Create your first project to begin."/>}</Panel>
+  <Panel title="Production checklist" subtitle="The local MVP production path."><div className="pipeline">{[["01","Create a story","Generate and edit the five-beat script",true],["02","Plan scenes","Edit scene captions and visual notes",true],["03","Generate narration","Windows system voice (SAPI)",true],["04","Render your Short","720 × 1280 MP4 using FFmpeg",true],["05","Review and publish","Publishing remains manual approval",false]].map(([n,t,d,ready])=><div className="pipeline-step" key={n}><div className={`step-number ${ready?"done":""}`}>{ready?<Check size={14}/>:n}</div><div><strong>{t}</strong><span>{d}</span></div><span className="step-state">{ready?"AVAILABLE":"MANUAL"}</span></div>)}</div></Panel></div>
+  {exportsList.length>0&&<div className="small-note"><FileVideo size={15}/> {exportsList.length} rendered video(s) are ready in Video Studio.</div>}
+</>}
+function ProjectPicker({projects,selectedId,setSelectedId}){return <label className="picker-label">CURRENT PROJECT<select value={selectedId} onChange={e=>setSelectedId(e.target.value)}><option value="">Select a project</option>{projects.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></label>}
+function StoryStudio({projects,selectedId,setSelectedId,selectedProject,script,setScript,onGenerate,onSave,onDelete,busy}){return <div className="studio-columns"><div className="studio-main"><Panel title="Story workspace" subtitle="Your story drafts are saved on this computer."><ProjectPicker projects={projects} selectedId={selectedId} setSelectedId={setSelectedId}/>{selectedProject&&<div className="selected-project"><div><strong>{selectedProject.title}</strong><span>{selectedProject.story_type==="real_life"?"Real-life story — verify all claims":"Original fiction"}</span></div><button className="delete-button" onClick={()=>onDelete(selectedProject.id)} title="Delete project"><X size={15}/></button></div>}
+  {!selectedProject?<Empty title="Choose a project" desc="Create a project using the New project button above."/>:<><div className="action-strip"><button className="primary-button" onClick={onGenerate} disabled={!!busy}><WandSparkles size={15}/>{busy==="generate"?"Generating…":"Generate story draft"}</button><button className="secondary-button" onClick={onSave} disabled={!script||!!busy}><Save size={15}/> Save edits</button></div>
+  {script?<><label className="field-label">LOGLINE<input value={script.logline||""} onChange={e=>setScript({...script,logline:e.target.value})}/></label><label className="field-label">OPENING HOOK<textarea rows="2" value={script.hook||""} onChange={e=>setScript({...script,hook:e.target.value})}/></label><label className="field-label">FULL NARRATION<textarea rows="12" value={script.narration||""} onChange={e=>setScript({...script,narration:e.target.value})}/></label><div className="disclaimer"><AlertTriangle size={15}/>{script.disclaimer||"Review this draft before production."}</div><div className="script-footer"><span>{(script.narration||"").trim().split(/\s+/).filter(Boolean).length} words · {script.scenes?.length||0} scenes</span><span>Autosave is not enabled — use Save edits.</span></div></>:<Empty title="No script generated" desc="Generate a local draft, then edit it before creating scenes and narration."/>}</>}</Panel></div>
+  <aside className="studio-side"><Panel title="Project library" subtitle={`${projects.length} saved project(s)`}>{projects.length?<div className="library-list">{projects.map(p=><button key={p.id} className={`library-item ${String(p.id)===String(selectedId)?"active":""}`} onClick={()=>setSelectedId(String(p.id))}><BookOpen size={15}/><span>{p.title}</span><small>{p.status}</small></button>)}</div>:<p className="muted">Your projects will appear here.</p>}</Panel><Panel title="Story structure" subtitle="A short, clear narrative arc."><div className="beat-list">{["Hook","Setup","Conflict","Unexpected turn","Payoff"].map((b,i)=><div key={b}><b>0{i+1}</b><span>{b}</span></div>)}</div></Panel></aside></div>}
+function CharacterStudio(){return <div className="content-grid"><Panel title="ROOK · BT-001" subtitle="Primary recurring BlockTales character."><div className="character-placeholder"><div className="rook-drawing"><div className="rook-hair"/><div className="rook-head"><i/><i/></div><div className="rook-body"><b/></div><div className="rook-legs"/></div><div><div className="eyebrow">CHARACTER ASSET STATUS</div><h2>ROOK is defined. Model assets are not installed yet.</h2><p className="muted">This geometric preview is a temporary placeholder, not the final Roblox R15 model.</p></div></div></Panel><Panel title="Permanent identity rules" subtitle="Keep these consistent across every appearance."><ul className="identity-list"><li>White / silver messy spiky hair</li><li>Black hoodie with small crimson emblem</li><li>Charcoal pants and white sneakers</li><li>Light neutral skin and expressive dark eyes</li><li>Consistent face and body proportions</li></ul><div className="disclaimer"><AlertTriangle size={15}/>Upload approved ROOK pose and expression assets before treating character rendering as production-ready.</div></Panel></div>}
+function SceneStudio({projects,selectedId,setSelectedId,script,updateScene,onSave,busy}){return <Panel title="Scene planner" subtitle="Edit the visual direction and narration beat for each scene."><ProjectPicker projects={projects} selectedId={selectedId} setSelectedId={setSelectedId}/>{!script?<Empty title="No scene plan available" desc="Choose a project and generate its story in Story Studio first."/>:<><div className="scene-grid">{script.scenes?.map((scene,i)=><div className="scene-card" key={i}><div className="scene-card-top"><span>SCENE {String(i+1).padStart(2,"0")}</span><b>{scene.beat}</b><span>{scene.duration||5}s</span></div><label className="field-label">NARRATION<textarea rows="3" value={scene.narration||""} onChange={e=>updateScene(i,"narration",e.target.value)}/></label><label className="field-label">VISUAL DIRECTION<textarea rows="3" value={scene.visual||""} onChange={e=>updateScene(i,"visual",e.target.value)}/></label></div>)}</div><button className="primary-button" onClick={onSave} disabled={!!busy}><Save size={15}/> Save scene plan</button></>}</Panel>}
+function VoiceStudio({projects,selectedId,setSelectedId,script,onVoice,busy}){return <div className="content-grid"><Panel title="Narration studio" subtitle="Offline speech synthesis using the Windows system voice."><ProjectPicker projects={projects} selectedId={selectedId} setSelectedId={setSelectedId}/><div className="voice-card"><div className="voice-icon"><Mic2 size={23}/></div><div><strong>Windows SAPI · System default</strong><span>English voice availability depends on Windows speech settings.</span></div></div><div className="voice-preview">{script?.narration||"Generate a story draft to preview its narration text here."}</div><button className="primary-button" onClick={onVoice} disabled={!script?.narration||!!busy}><Mic2 size={15}/>{busy==="voice"?"Generating voice…":"Generate narration WAV"}</button><p className="muted small">Voice output is saved locally under exports/audio. The final video renderer generates its own narration file from the saved script.</p></Panel><Panel title="Before recording" subtitle="Quick narration checklist."><div className="pipeline">{["Proofread names and pronunciation","Keep sentences short and conversational","Check the pacing by listening to the WAV","For real events, verify facts before recording"].map((x,i)=><div className="pipeline-step" key={x}><div className="step-number">{i+1}</div><div><strong>{x}</strong></div></div>)}</div></Panel></div>}
+function VideoStudio({projects,selectedId,setSelectedId,exportsList,onRender,busy,capabilities}){return <><Panel title="Video production" subtitle="Create a vertical MP4 from the selected project's saved script and scene plan."><ProjectPicker projects={projects} selectedId={selectedId} setSelectedId={setSelectedId}/><div className="render-specs"><div><span>FRAME</span><b>720 × 1280</b></div><div><span>FRAME RATE</span><b>30 FPS</b></div><div><span>VIDEO</span><b>H.264</b></div><div><span>AUDIO</span><b>AAC</b></div></div><div className="render-warning"><AlertTriangle size={16}/><span>The current renderer creates illustrated scene cards with a geometric ROOK stand-in. It is a functional prototype render, not the final 2.5D animated Roblox production style.</span></div><button className="primary-button" onClick={onRender} disabled={!selectedId||!!busy||!capabilities?.ffmpeg}><Clapperboard size={15}/>{busy==="render"?"Rendering…":"Render selected project"}</button>{!capabilities?.ffmpeg&&<p className="muted small">FFmpeg is not currently detected. Install it and add ffmpeg.exe to PATH.</p>}</Panel><Panel title="Export library" subtitle="Rendered videos stored in your local exports folder.">{exportsList.length?<div className="export-list">{exportsList.map(item=><div className="export-row" key={item.id}><div className="project-icon"><FileVideo size={18}/></div><div className="project-info"><strong>{item.project_title} · {item.file_name}</strong><span>{item.width}×{item.height} · {item.fps} FPS · {Math.max(1,Math.round(item.size_bytes/1024))} KB</span></div><a className="download-link" href={API+item.download_url}><Download size={15}/> Download</a></div>)}</div>:<Empty title="No exports yet" desc="Your completed renders will appear here."/>}</Panel></>}
+function BatchManager({batches,projects,onCreate}){return <Panel title="Production batches" subtitle="Create batches for future sequential production. Projects can be assigned to a batch through the API; batch queue execution is not enabled yet." action={<button className="primary-button" onClick={onCreate}><Plus size={15}/> New batch</button>}>{batches.length?<div className="batch-list">{batches.map(b=><div className="batch-row" key={b.id}><div className="batch-symbol"><Layers3 size={18}/></div><div className="batch-copy"><strong>{b.name}</strong><span>{b.item_count} assigned · target {b.target_count}</span></div><span className="status-pill">{b.status}</span></div>)}</div>:<Empty title="No batches created" desc="Create your first production batch."/>}<div className="small-note"><FolderKanban size={15}/>{projects.length} projects available to organise.</div></Panel>}
+function Publishing({exportsList}){return <div className="publish-panel"><div className="coming-icon"><ShieldCheck size={26}/></div><div className="eyebrow">USER APPROVAL REQUIRED</div><h2>Publishing is intentionally locked.</h2><p>BlockTales Studio will never upload or schedule a video without your explicit approval. YouTube OAuth, channel verification, metadata review and the final confirmation workflow still need to be configured.</p><div className="publish-count">{exportsList.length} local export(s) ready for manual review</div><a className="text-button" href="https://studio.youtube.com/" target="_blank" rel="noreferrer">Open YouTube Studio <ArrowUpRight size={14}/></a></div>}
+function Settings({capabilities}){const rows=[["Channel","BlockTales"],["Tagline","Every Block Has a Story."],["Visual style","2.5D"],["Story engine","Local template engine (hybrid AI provider not connected)"],["Voice engine","Windows SAPI via pyttsx3"],["Publishing","Manual approval — upload disabled"],["Export","720 × 1280 · 30 FPS · H.264"],["Mascot","ROOK · BT-001 — placeholder artwork"]];return <div className="content-grid"><Panel title="Studio defaults" subtitle="Current project configuration.">{rows.map(([k,v])=><div className="setting-row" key={k}><span>{k}</span><strong>{v}</strong></div>)}</Panel><Panel title="Engine diagnostics" subtitle="Detected local capabilities.">{Object.entries(capabilities||{}).map(([k,v])=><div className="setting-row" key={k}><span>{k.replaceAll("_"," ")}</span><strong>{String(v)}</strong></div>)}</Panel></div>}
 
-export default App;

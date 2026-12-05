@@ -496,5 +496,5 @@ def get_settings():
 @app.get("/api/capabilities")
 def capabilities():
     return {"story_engine": "OpenRouter + local template fallback" if openrouter_configured() else "local templates (configure OPENROUTER_API_KEY for online AI)", "openrouter_configured": openrouter_configured(), "voice_engine": "Windows SAPI via pyttsx3",
-            "ffmpeg": bool(find_ffmpeg()), "youtube_publishing": "not configured",
+            "ffmpeg": bool(find_ffmpeg()), "youtube_publishing": "connected" if credentials_status()["connected"] else "requires OAuth setup",
             "rook_assets": "front image installed (static)" if any(CHARACTER_ASSET_DIR.glob("front.*")) else "geometric placeholder", "network_required_for_core_story": False}

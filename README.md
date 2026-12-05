@@ -2,68 +2,102 @@
 
 **Every Block Has a Story.**
 
-A local-first production workspace for creating Roblox-inspired YouTube Shorts. The application is designed for a modest Windows laptop: one active job at a time, lightweight tooling, and no local large-language-model requirement.
+A local-first creator workspace for Roblox-inspired YouTube Shorts, built for Windows 10 laptops with modest hardware.
 
-## Phase 1 status
+## What works in this build
 
-This first implementation provides:
-- React + Vite dashboard
-- FastAPI local API
-- SQLite persistence for projects and production batches
-- Project and batch creation/listing
-- Health and studio overview endpoints
-- Dark charcoal, off-white and restrained crimson interface
+- React + Vite web interface
+- FastAPI local backend and SQLite persistence
+- Project library: create, list, update status and delete projects
+- Local story draft generator with a five-beat narrative structure
+- Script editor: logline, hook and narration
+- Scene planner: edit per-scene narration and visual direction
+- Windows SAPI narration through pyttsx3 (requires an installed Windows speech voice)
+- Lightweight scene-card image generation with Pillow
+- FFmpeg vertical MP4 renderer (720×1280, 30 FPS, H.264/AAC)
+- Local export library and MP4 download endpoint
+- Production batch records and project assignment endpoint
+- GitHub Actions checks for Python tests and frontend build
 
-Not implemented yet: story generation, ROOK assets, scene rendering, narration, FFmpeg exports, YouTube publishing. These are planned phases, not current capabilities.
+## Honest current limitations
+
+- The local story generator is a template-based fallback, not a connected generative AI model. A hybrid online provider adapter is a future integration.
+- Real-life story drafts are not fact-checked. Verify sources, dates, identities and claims before publishing.
+- The current renderer uses designed scene cards and a geometric ROOK stand-in. It is not the final animated 2.5D Roblox production engine.
+- ROOK's final pose/face assets are not bundled yet.
+- Batch records work, but there is no unattended batch worker/queue runner yet.
+- YouTube OAuth upload and scheduling are not enabled. Publishing remains manual and approval-controlled.
 
 ## Requirements
 
 - Windows 10 x64
 - Python 3.10+
 - Node.js 18+
-- npm
+- FFmpeg installed and available on PATH
+- A Windows speech voice (for offline SAPI narration)
 
-## Run the backend
+## Install and run
 
-Open PowerShell in the repository:
+Clone the repository:
+
+```powershell
+git clone https://github.com/dasun-sketch/BlockTales-Auto-Studio.git
+cd BlockTales-Auto-Studio
+```
+
+Create the Python environment and install backend dependencies:
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 pip install -r requirements.txt
-uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-API docs: http://127.0.0.1:8000/docs
-
-## Run the frontend
-
-In a second PowerShell window:
+Start the backend:
 
 ```powershell
-cd frontend
+uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+Open a second PowerShell window, then run the frontend:
+
+```powershell
+cd BlockTales-Auto-Studio\frontend
 npm install
 npm run dev
 ```
 
-Open the URL printed by Vite (normally http://localhost:5173).
+Open the local URL shown by Vite (normally http://127.0.0.1:5173). API documentation is at http://127.0.0.1:8000/docs.
 
-The frontend expects the API at http://127.0.0.1:8000. Set `VITE_API_URL` if you need a different local URL.
+## FFmpeg
 
-## Data location
+Install FFmpeg using a trusted Windows distribution and add its `bin` directory to your Windows PATH. Confirm in a new terminal:
 
-SQLite database: `data/blocktales.db` (created automatically on first backend start).
+```powershell
+ffmpeg -version
+```
 
-## Safety and publishing
+## Data and output
 
-Publishing is intentionally not automated in Phase 1. Future upload/scheduling actions will require explicit user approval.
+- SQLite database: `data/blocktales.db`
+- Render working files: `data/render_work/`
+- MP4 exports: `exports/`
+- Standalone narration WAVs: `exports/audio/`
 
-## Project direction
+All are local. Back up the `data` and `exports` folders if you want to preserve your projects and finished videos.
 
-- Brand: BlockTales
-- Mascot: ROOK (BT-001); permanent appearance rules are documented in the project plan, but no model assets are included yet.
-- Visual production: lightweight 2.5D
-- Story AI: hybrid online assistance + local fallback
-- Publishing: approval required
-- Initial export target: 720x1280, 30 FPS, H.264/AAC
-- Batch processing: sequential, one job at a time
+## Design and production defaults
+
+- Channel: BlockTales
+- Tagline: Every Block Has a Story.
+- Main character: ROOK (BT-001)
+- Visual direction: 2.5D
+- Story AI direction: hybrid (local fallback first in this MVP)
+- Publishing: explicit user approval
+- Export: 720×1280, 30 FPS, H.264/AAC
+- Processing target: sequential, one render at a time
+
+## Safety
+
+The backend binds to localhost by default. Do not expose it to the public internet without adding authentication and appropriate security controls. No upload is performed by the application.

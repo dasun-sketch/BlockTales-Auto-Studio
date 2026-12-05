@@ -1,13 +1,13 @@
-def is_configured() -> bool:
-    return bool(os.getenv("OPENROUTER_API_KEY", "").strip())
-
-
 from __future__ import annotations
 
 import json
 import os
 import urllib.error
 import urllib.request
+
+
+def is_configured() -> bool:
+    return bool(os.getenv("OPENROUTER_API_KEY", "").strip())
 
 
 def generate_with_openrouter(title: str, concept: str, story_type: str) -> dict | None:

@@ -188,3 +188,10 @@ h1,h2,h3,p{margin-top:0}
 .asset-item img{width:100%;height:110px;object-fit:contain;background:#141517;border-radius:3px}
 .asset-item strong{font-size:10px;color:#ddd;overflow:hidden;text-overflow:ellipsis}
 .asset-item span{font-size:9px;color:#777}
+
+.batch-manage-row{padding:12px 0;border-top:1px solid #303133}
+.batch-manage-row .batch-row{border-top:0;padding:3px 0 10px}
+.batch-controls{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:4px 0 8px}
+.batch-controls select{flex:1;min-width:180px;background:#121315;border:1px solid #38393b;border-radius:5px;padding:9px;color:#ddd;font-size:10px}
+.batch-controls .primary-button,.batch-controls .secondary-button{height:34px;font-size:10px}
+.batch-manage-row .muted{margin:4px 0 0}

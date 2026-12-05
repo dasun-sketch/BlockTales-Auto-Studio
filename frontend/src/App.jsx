@@ -296,6 +296,74 @@ function BatchManager({batches,projects,onCreate,onAssign,onRun,busy}){
     <div className="small-note"><FolderKanban size={15}/>{projects.length} projects available to organise. Approval is for production only; publishing still needs separate approval.</div>
   </Panel>;
 }
-function Publishing({exportsList}){return <div className="publish-panel"><div className="coming-icon"><ShieldCheck size={26}/></div><div className="eyebrow">USER APPROVAL REQUIRED</div><h2>Publishing is intentionally locked.</h2><p>BlockTales Studio will never upload or schedule a video without your explicit approval. YouTube OAuth, channel verification, metadata review and the final confirmation workflow still need to be configured.</p><div className="publish-count">{exportsList.length} local export(s) ready for manual review</div><a className="text-button" href="https://studio.youtube.com/" target="_blank" rel="noreferrer">Open YouTube Studio <ArrowUpRight size={14}/></a></div>}
+function Publishing({exportsList}){
+  const [status,setStatus]=useState({client_configured:false,connected:false});
+  const [published,setPublished]=useState([]);
+  const [file,setFile]=useState(null);
+  const [exportId,setExportId]=useState("");
+  const [title,setTitle]=useState("");
+  const [description,setDescription]=useState("");
+  const [tags,setTags]=useState("Roblox, Roblox stories, BlockTales, Shorts");
+  const [privacy,setPrivacy]=useState("private");
+  const [publishAt,setPublishAt]=useState("");
+  const [approved,setApproved]=useState(false);
+  const [confirmation,setConfirmation]=useState("");
+  const [busy,setBusy]=useState("");
+  const [message,setMessage]=useState("");
+  const selectedExport=exportsList.find(x=>String(x.id)===String(exportId));
+  useEffect(()=>{
+    Promise.all([api("/api/youtube/status"),api("/api/youtube/published")])
+      .then(([s,p])=>{setStatus(s);setPublished(p);})
+      .catch(e=>setMessage(e.message));
+  },[]);
+  useEffect(()=>{
+    if(!exportId&&exportsList[0]){setExportId(String(exportsList[0].id));setTitle(exportsList[0].project_title);}
+  },[exportsList,exportId]);
+  async function uploadCredentials(event){
+    event.preventDefault();if(!file)return setMessage("Choose the Google Desktop OAuth client JSON file.");
+    const form=new FormData();form.append("file",file);setBusy("credentials");
+    try{const response=await fetch(API+"/api/youtube/credentials",{method:"POST",body:form});const data=await response.json();if(!response.ok)throw new Error(data.detail||"Credential upload failed.");setStatus(data);setMessage("Google OAuth client saved locally.");}
+    catch(e){setMessage(e.message);}finally{setBusy("");}
+  }
+  async function connect(){
+    setBusy("connect");setMessage("Waiting for Google authorization. Complete the sign-in window that opens.");
+    try{const result=await api("/api/youtube/connect",{method:"POST"});setStatus(s=>({...s,...result}));setMessage("YouTube channel connected.");}
+    catch(e){setMessage(e.message);}finally{setBusy("");}
+  }
+  async function publish(event){
+    event.preventDefault();
+    if(!selectedExport)return setMessage("Choose a rendered video first.");
+    if(!approved||confirmation.trim()!=="PUBLISH")return setMessage("Tick approval and type PUBLISH to confirm.");
+    setBusy("upload");
+    try{
+      const payload={export_id:Number(exportId),title,description,tags:tags.split(",").map(x=>x.trim()).filter(Boolean),
+        privacy_status:privacy,publish_at:publishAt?new Date(publishAt).toISOString():null,approved,confirmation};
+      const result=await api("/api/youtube/upload",{method:"POST",body:JSON.stringify(payload)});
+      setMessage("Uploaded successfully: "+result.url);
+      setApproved(false);setConfirmation("");
+      setPublished(await api("/api/youtube/published"));
+    }catch(e){setMessage(e.message);}finally{setBusy("");}
+  }
+  return <div className="publish-layout">
+    <Panel title="Connect your YouTube channel" subtitle="One-time Google OAuth setup. Credentials and tokens stay on this computer.">
+      <div className="oauth-steps"><div className="oauth-step"><b>01</b><div><strong>Create a Desktop OAuth client</strong><span>Enable YouTube Data API v3, then create OAuth credentials of type Desktop app.</span><a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noreferrer">Open Google Cloud Credentials <ArrowUpRight size={13}/></a></div></div>
+      <div className="oauth-step"><b>02</b><div><strong>Upload the client JSON</strong><span>Choose the downloaded client_secret JSON. It is saved locally and ignored by Git.</span><form className="credential-form" onSubmit={uploadCredentials}><input type="file" accept="application/json,.json" onChange={e=>setFile(e.target.files?.[0]||null)}/><button className="secondary-button" disabled={!file||!!busy}> {busy==="credentials"?"Saving…":"Save OAuth file"}</button></form></div></div>
+      <div className="oauth-step"><b>03</b><div><strong>Authorize your channel</strong><span>Google sign-in opens in your browser. Review the requested upload permission.</span><button className="primary-button" onClick={connect} disabled={!status.client_configured||!!busy}>{busy==="connect"?"Waiting for Google…":"Connect YouTube"}</button></div></div></div>
+      <div className="connection-summary"><span className={status.client_configured?"ready-dot":"pending-dot"}/>{status.client_configured?"OAuth client configured":"OAuth client missing"}<span className={status.connected?"ready-dot":"pending-dot"}/>{status.connected?"YouTube connected":"Not connected"}</div>
+      {message&&<div className="notice publish-notice">{message}</div>}
+    </Panel>
+    <Panel title="Upload an approved Short" subtitle="This action uploads the selected MP4 to your connected channel.">
+      {!status.connected?<div className="muted">Connect YouTube above before uploading. No video is uploaded automatically.</div>:!exportsList.length?<div className="muted">Render a video in Video Studio first.</div>:<form className="publish-form" onSubmit={publish}>
+        <label>VIDEO EXPORT<select value={exportId} onChange={e=>{setExportId(e.target.value);const item=exportsList.find(x=>String(x.id)===e.target.value);if(item)setTitle(item.project_title);}}>{exportsList.map(x=><option key={x.id} value={x.id}>{x.project_title} · {x.file_name}</option>)}</select></label>
+        <label>YOUTUBE TITLE<input required maxLength="100" value={title} onChange={e=>setTitle(e.target.value)}/></label>
+        <label>DESCRIPTION<textarea rows="4" maxLength="5000" value={description} onChange={e=>setDescription(e.target.value)} placeholder="Write the video description…"/></label>
+        <label>TAGS <span className="muted small">(comma-separated)</span><input value={tags} onChange={e=>setTags(e.target.value)}/></label>
+        <div className="publish-fields"><label>VISIBILITY<select value={privacy} onChange={e=>setPrivacy(e.target.value)}><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></label><label>SCHEDULE (OPTIONAL)<input type="datetime-local" value={publishAt} onChange={e=>setPublishAt(e.target.value)} disabled={privacy!=="private"}/></label></div>
+        <div className="approval-box"><label className="approval-check"><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/> I have reviewed this exact video and approve uploading it to my channel.</label><label>TYPE PUBLISH TO CONFIRM<input value={confirmation} onChange={e=>setConfirmation(e.target.value)} placeholder="PUBLISH"/></label><button className="primary-button" type="submit" disabled={!!busy||!approved||confirmation.trim()!=="PUBLISH"}><Upload size={15}/>{busy==="upload"?"Uploading to YouTube…":"Upload approved video"}</button></div>
+      </form>}
+    </Panel>
+    <Panel title="Upload history" subtitle="Videos uploaded by BlockTales Studio.">{published.length?<div className="export-list">{published.map(item=><div className="export-row" key={item.id}><div className="project-icon"><Upload size={17}/></div><div className="project-info"><strong>{item.file_name}</strong><span>{item.privacy_status} · {item.created_at}</span></div><a className="download-link" href={item.video_url} target="_blank" rel="noreferrer">Open video <ArrowUpRight size={14}/></a></div>)}</div>:<p className="muted">No uploads recorded yet.</p>}</Panel>
+  </div>;
+}
 function Settings({capabilities}){const rows=[["Channel","BlockTales"],["Tagline","Every Block Has a Story."],["Visual style","2.5D"],["Story engine",capabilities?.openrouter_configured?"OpenRouter online + local fallback":"Local templates (add an OpenRouter key for online AI)"],["Voice engine","Windows SAPI via pyttsx3"],["Publishing","Manual approval — upload disabled"],["Export","720 × 1280 · 30 FPS · H.264"],["Mascot","ROOK · BT-001 — placeholder artwork"]];return <div className="content-grid"><Panel title="Studio defaults" subtitle="Current project configuration.">{rows.map(([k,v])=><div className="setting-row" key={k}><span>{k}</span><strong>{v}</strong></div>)}</Panel><Panel title="Engine diagnostics" subtitle="Detected local capabilities.">{Object.entries(capabilities||{}).map(([k,v])=><div className="setting-row" key={k}><span>{k.replaceAll("_"," ")}</span><strong>{String(v)}</strong></div>)}</Panel></div>}
 

@@ -22,6 +22,8 @@ if not exist ".venv\Scripts\python.exe" (
   if errorlevel 1 goto failed
 )
 call ".venv\Scripts\activate.bat"
+if not exist ".env" copy ".env.example" ".env" >nul
+echo Created .env from .env.example. Add your optional OpenRouter key there.
 echo Installing backend dependencies...
 python -m pip install --upgrade pip
 if errorlevel 1 goto failed

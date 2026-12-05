@@ -144,7 +144,10 @@ export default function App() {
   }
 
   async function approveProject(id) {
-    try { await api(`/api/projects/${id}?status=approved`, {method:"PATCH"}); await refresh(); setNotice("Script approved for production. This does not approve publishing."); }
+    try {
+      if(script) await api(`/api/projects/${id}/script`,{method:"PUT",body:JSON.stringify({logline:script.logline||"",hook:script.hook||"",narration:script.narration||"",disclaimer:script.disclaimer||"",scenes:script.scenes||[]})});
+      await api(`/api/projects/${id}?status=approved`, {method:"PATCH"}); await refresh(); setNotice("Script saved and approved for production. This does not approve publishing.");
+    }
     catch(e){setNotice(e.message);}
   }
 

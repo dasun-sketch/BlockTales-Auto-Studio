@@ -124,7 +124,7 @@ def render_short(project_id: int, title: str, scenes: list[dict], narration: str
     output = EXPORT_DIR / f"blocktales_{project_id}.mp4"
     command = [
         ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(concat),
-        "-i", str(audio), "-vf", "scale=720:1280,fps=30",
+        "-i", str(audio), "-vf", "zoompan=z='min(zoom+0.00025,1.06)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=720x1280:fps=30,format=yuv420p",
         "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "128k", "-shortest", str(output),
     ]

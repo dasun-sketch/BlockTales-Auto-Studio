@@ -489,7 +489,7 @@ def get_settings():
         "mascot": {"name": "ROOK", "character_id": "BT-001", "assets_installed": any(CHARACTER_ASSET_DIR.glob("front.*")),
                    "renderer_note": "Uploaded front art is used as a static image; rigging and animation are not implemented."},
         "capabilities": {"local_story_templates": True, "openrouter_configured": openrouter_configured(), "windows_sapi_voice": True,
-                         "ffmpeg_render": bool(find_ffmpeg()), "youtube_upload": False},
+                         "ffmpeg_render": bool(find_ffmpeg()), "youtube_upload": credentials_status()["connected"]},
     }
 
 

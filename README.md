@@ -26,7 +26,7 @@ A local-first creator workspace for Roblox-inspired YouTube Shorts, built for Wi
 
 - Online story assistance is optional and requires your own OpenRouter API key. Without it, the local template generator is used. Provider availability and free-model quotas are not guaranteed.
 - Real-life story drafts are not fact-checked. Verify sources, dates, identities and claims before publishing.
-- The current renderer uses designed scene cards and a geometric ROOK stand-in. It is not the final animated 2.5D Roblox production engine.
+- The renderer uses an uploaded ROOK front image when available (otherwise a geometric stand-in) and applies a simple camera zoom to scene cards. Rigged character animation, layered parallax and the final 2.5D Roblox production engine are not implemented.
 - ROOK's final pose/face assets are not bundled yet.
 - Batch rendering is manually started and runs synchronously, one approved project at a time. It is not an unattended background queue with pause/resume.
 - YouTube OAuth upload and scheduling are not enabled. Publishing remains manual and approval-controlled.

@@ -55,12 +55,26 @@ def create_scene_image(title: str, scene: dict, index: int, output: Path) -> Non
     draw.rectangle((0, 0, WIDTH, 12), fill=(205, 55, 63))
     draw.text((48, 52), "BLOCKTALES  /  EVERY BLOCK HAS A STORY", font=_font(17, True), fill=(205, 200, 190))
     draw.text((48, 118), f"{index + 1:02d}  /  {scene.get('beat', 'SCENE')}", font=_font(23, True), fill=(221, 76, 82))
-    _draw_rook(draw, WIDTH // 2, 790)
+    rook_candidates = sorted((ROOT_DIR / "assets" / "characters" / "rook").glob("front.*"))
+    rook_used = False
+    if rook_candidates:
+        try:
+            rook = Image.open(rook_candidates[0]).convert("RGBA")
+            rook.thumbnail((330, 480))
+            image.paste(rook, ((WIDTH - rook.width) // 2, 380), rook)
+            rook_used = True
+        except Exception:
+            rook_used = False
+    if not rook_used:
+        _draw_rook(draw, WIDTH // 2, 790)
     draw.rectangle((0, 900, WIDTH, HEIGHT), fill=(18, 19, 21))
     draw.text((48, 938), title[:46], font=_font(24, True), fill=(240, 237, 229))
+    visual = "\n".join(textwrap.wrap(scene.get("visual", ""), width=54))
+    draw.multiline_text((48, 970), visual, font=_font(15), fill=(164, 160, 153), spacing=5)
     text = "\n".join(textwrap.wrap(scene.get("narration", ""), width=42))
-    draw.multiline_text((48, 1000), text, font=_font(26), fill=(226, 224, 218), spacing=12)
-    draw.text((48, 1205), "VISUAL PLACEHOLDER — REPLACE WITH APPROVED ROOK ASSETS", font=_font(11), fill=(150, 145, 140))
+    draw.multiline_text((48, 1035), text, font=_font(23), fill=(226, 224, 218), spacing=10)
+    if not rook_used:
+        draw.text((48, 1205), "GEOMETRIC ROOK PLACEHOLDER — UPLOAD APPROVED ART", font=_font(11), fill=(150, 145, 140))
     image.save(output, quality=90)
 
 

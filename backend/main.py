@@ -288,6 +288,64 @@ CHARACTER_ASSET_DIR = ROOT_DIR / "assets" / "characters" / "rook"
 ALLOWED_IMAGE_TYPES = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}
 
 
+
+@app.post("/api/batches/{batch_id}/run")
+def run_batch(batch_id: int):
+    with get_connection() as db:
+        batch = db.execute("SELECT * FROM batches WHERE id=?", (batch_id,)).fetchone()
+        if batch is None:
+            raise HTTPException(status_code=404, detail="Batch not found.")
+        if batch["status"] == "running":
+            raise HTTPException(status_code=409, detail="This batch is already running.")
+        items = db.execute(
+            "SELECT p.* FROM batch_items i JOIN projects p ON p.id=i.project_id "
+            "WHERE i.batch_id=? ORDER BY i.position", (batch_id,)
+        ).fetchall()
+        if not items:
+            raise HTTPException(status_code=400, detail="Add projects to this batch first.")
+        db.execute("UPDATE batches SET status='running' WHERE id=?", (batch_id,))
+
+    results = []
+    for project_row in items:
+        project = dict(project_row)
+        if project["status"] != "approved":
+            results.append({"project_id": project["id"], "title": project["title"],
+                            "status": "skipped", "reason": "Script has not been approved."})
+            continue
+        with get_connection() as db:
+            script = _get_script(db, project["id"])
+        if not script:
+            results.append({"project_id": project["id"], "title": project["title"],
+                            "status": "skipped", "reason": "No saved script."})
+            continue
+        issues = validate_story(script)
+        if issues:
+            results.append({"project_id": project["id"], "title": project["title"],
+                            "status": "skipped", "reason": "; ".join(issues)})
+            continue
+        try:
+            rendered = render_short(project["id"], project["title"], script["scenes"], script["narration"])
+            with get_connection() as db:
+                db.execute(
+                    "INSERT INTO exports(project_id,file_name,file_path,size_bytes,width,height,fps) VALUES(?,?,?,?,?,?,?)",
+                    (project["id"], rendered["file_name"], rendered["video_path"], rendered["size_bytes"],
+                     rendered["width"], rendered["height"], rendered["fps"]),
+                )
+            results.append({"project_id": project["id"], "title": project["title"],
+                            "status": "rendered", "file_name": rendered["file_name"]})
+        except Exception as exc:
+            results.append({"project_id": project["id"], "title": project["title"],
+                            "status": "failed", "reason": str(exc)[:400]})
+
+    rendered_count = sum(1 for item in results if item["status"] == "rendered")
+    skipped_or_failed = len(results) - rendered_count
+    final_status = "completed" if rendered_count == len(results) else ("partial" if rendered_count else "failed")
+    with get_connection() as db:
+        db.execute("UPDATE batches SET status=? WHERE id=?", (final_status, batch_id))
+    return {"batch_id": batch_id, "status": final_status, "rendered": rendered_count,
+            "not_rendered": skipped_or_failed, "results": results}
+
+
 @app.get("/api/characters/rook/assets")
 def list_rook_assets():
     CHARACTER_ASSET_DIR.mkdir(parents=True, exist_ok=True)

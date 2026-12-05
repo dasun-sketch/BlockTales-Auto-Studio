@@ -14,6 +14,7 @@ class AppImportTests(unittest.TestCase):
         self.assertIn("/api/characters/rook/assets/{file_name}", routes)
         self.assertIn("/api/youtube/upload", routes)
         self.assertIn("/api/youtube/connect", routes)
+        self.assertIn("/api/youtube/status", routes)
 
 
 if __name__ == "__main__":

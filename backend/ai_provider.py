@@ -1,3 +1,7 @@
+def is_configured() -> bool:
+    return bool(os.getenv("OPENROUTER_API_KEY", "").strip())
+
+
 from __future__ import annotations
 
 import json

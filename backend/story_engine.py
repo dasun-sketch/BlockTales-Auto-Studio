@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import random
+import math
 import re
 
 STRUCTURE = [
@@ -49,7 +49,7 @@ def build_story(title: str, concept: str, story_type: str = "fiction") -> dict:
         "disclaimer": disclaimer,
         "scenes": [
             {"position": index + 1, "beat": beat, "narration": line,
-             "visual": _visual_for(beat, line), "duration": 5}
+             "visual": _visual_for(beat, line), "duration": max(5, min(14, math.ceil(len(line.split()) / 2.4)))}
             for index, (beat, line) in enumerate(scenes)
         ],
     }

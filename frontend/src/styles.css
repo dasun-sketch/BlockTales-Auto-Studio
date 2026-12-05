@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+/* System font stack: no external font download required. */
 
 :root{font-family:'DM Sans',sans-serif;color:#e9e8e5;background:#111214;font-synthesis:none;text-rendering:optimizeLegibility}
 *{box-sizing:border-box}

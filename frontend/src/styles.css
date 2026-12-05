@@ -195,3 +195,6 @@ h1,h2,h3,p{margin-top:0}
 .batch-controls select{flex:1;min-width:180px;background:#121315;border:1px solid #38393b;border-radius:5px;padding:9px;color:#ddd;font-size:10px}
 .batch-controls .primary-button,.batch-controls .secondary-button{height:34px;font-size:10px}
 .batch-manage-row .muted{margin:4px 0 0}
+
+.audio-ready{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;background:#203027;border:1px solid #365342;border-radius:5px;color:#9dc5a9;font-size:10px;margin:12px 0}
+.audio-ready span{flex:1}.audio-ready a{display:flex;align-items:center;gap:5px;color:#b8d9c0;text-decoration:none}.audio-ready a:hover{color:#fff}

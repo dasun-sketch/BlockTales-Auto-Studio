@@ -9,9 +9,12 @@ A local-first creator workspace for Roblox-inspired YouTube Shorts, built for Wi
 - React + Vite web interface
 - FastAPI local backend and SQLite persistence
 - Project library: create, list, update status and delete projects
+- Hybrid story generation: optional OpenRouter model via local `.env` key, with offline template fallback
 - Local story draft generator with a five-beat narrative structure
 - Script editor: logline, hook and narration
 - Scene planner: edit per-scene narration and visual direction
+- ROOK asset library: upload and preview PNG/JPEG/WebP references by pose/expression slot
+- Manual script approval and sequential rendering of approved batch items
 - Windows SAPI narration through pyttsx3 (requires an installed Windows speech voice)
 - Lightweight scene-card image generation with Pillow
 - FFmpeg vertical MP4 renderer (720×1280, 30 FPS, H.264/AAC)
@@ -21,11 +24,11 @@ A local-first creator workspace for Roblox-inspired YouTube Shorts, built for Wi
 
 ## Honest current limitations
 
-- The local story generator is a template-based fallback, not a connected generative AI model. A hybrid online provider adapter is a future integration.
+- Online story assistance is optional and requires your own OpenRouter API key. Without it, the local template generator is used. Provider availability and free-model quotas are not guaranteed.
 - Real-life story drafts are not fact-checked. Verify sources, dates, identities and claims before publishing.
 - The current renderer uses designed scene cards and a geometric ROOK stand-in. It is not the final animated 2.5D Roblox production engine.
 - ROOK's final pose/face assets are not bundled yet.
-- Batch records work, but there is no unattended batch worker/queue runner yet.
+- Batch rendering is manually started and runs synchronously, one approved project at a time. It is not an unattended background queue with pause/resume.
 - YouTube OAuth upload and scheduling are not enabled. Publishing remains manual and approval-controlled.
 
 ## Requirements
@@ -45,7 +48,7 @@ git clone https://github.com/dasun-sketch/BlockTales-Auto-Studio.git
 cd BlockTales-Auto-Studio
 ```
 
-Create the Python environment and install backend dependencies:
+For a guided Windows setup, double-click `setup.bat`, then `start_studio.bat`. Or use the manual commands below.\n\nCreate the Python environment and install backend dependencies. The setup script also creates a local `.env` file from `.env.example`:
 
 ```powershell
 py -m venv .venv
@@ -70,7 +73,7 @@ npm run dev
 
 Open the local URL shown by Vite (normally http://127.0.0.1:5173). API documentation is at http://127.0.0.1:8000/docs.
 
-## FFmpeg
+## Optional online story AI\n\nOpen `.env` in the repository root and set `OPENROUTER_API_KEY` to your own key. `OPENROUTER_MODEL` defaults to `openrouter/free`. Leave the key blank to use the offline local template engine. Never commit your `.env` file.\n\n## FFmpeg
 
 Install FFmpeg using a trusted Windows distribution and add its `bin` directory to your Windows PATH. Confirm in a new terminal:
 

@@ -55,7 +55,11 @@ def create_scene_image(title: str, scene: dict, index: int, output: Path) -> Non
     draw.rectangle((0, 0, WIDTH, 12), fill=(205, 55, 63))
     draw.text((48, 52), "BLOCKTALES  /  EVERY BLOCK HAS A STORY", font=_font(17, True), fill=(205, 200, 190))
     draw.text((48, 118), f"{index + 1:02d}  /  {scene.get('beat', 'SCENE')}", font=_font(23, True), fill=(221, 76, 82))
-    rook_candidates = sorted((ROOT_DIR / "assets" / "characters" / "rook").glob("front.*"))
+    character_dir = ROOT_DIR / "assets" / "characters" / "rook"
+    beat = str(scene.get("beat", "")).upper()
+    preferred_slot = {"HOOK": "surprised", "CONFLICT": "angry", "TURN": "surprised",
+                      "PAYOFF": "happy", "ENDING": "happy"}.get(beat, "idle")
+    rook_candidates = sorted(character_dir.glob(f"{preferred_slot}.*")) or sorted(character_dir.glob("front.*"))
     rook_used = False
     if rook_candidates:
         try:

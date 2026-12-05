@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from backend.database import ROOT_DIR, get_connection, init_db, row_to_dict
+from backend.ai_provider import generate_with_openrouter, is_configured as openrouter_configured
 from backend.media_engine import EXPORT_DIR, find_ffmpeg, render_short, synthesize_voice
 from backend.story_engine import build_story, validate_story
 
@@ -136,7 +137,9 @@ def delete_project(project_id: int):
 def generate_script(project_id: int):
     with get_connection() as db:
         project = _project_or_404(db, project_id)
-        script = build_story(project["title"], project["concept"], project["story_type"])
+        online_script = generate_with_openrouter(project["title"], project["concept"], project["story_type"])
+        script = online_script or build_story(project["title"], project["concept"], project["story_type"])
+        script["generation_mode"] = "openrouter" if online_script else "local_template"
         db.execute(
             """INSERT INTO project_scripts(project_id,logline,hook,narration,disclaimer,scenes_json)
                VALUES(?,?,?,?,?,?) ON CONFLICT(project_id) DO UPDATE SET
@@ -285,13 +288,13 @@ def get_settings():
         "processing": "sequential",
         "mascot": {"name": "ROOK", "character_id": "BT-001", "assets_installed": False,
                    "renderer_note": "Current renderer uses a temporary geometric stand-in."},
-        "capabilities": {"local_story_templates": True, "windows_sapi_voice": True,
+        "capabilities": {"local_story_templates": True, "openrouter_configured": openrouter_configured(), "windows_sapi_voice": True,
                          "ffmpeg_render": bool(find_ffmpeg()), "youtube_upload": False},
     }
 
 
 @app.get("/api/capabilities")
 def capabilities():
-    return {"story_engine": "local templates", "voice_engine": "Windows SAPI via pyttsx3",
+    return {"story_engine": "OpenRouter + local template fallback" if openrouter_configured() else "local templates (configure OPENROUTER_API_KEY for online AI)", "openrouter_configured": openrouter_configured(), "voice_engine": "Windows SAPI via pyttsx3",
             "ffmpeg": bool(find_ffmpeg()), "youtube_publishing": "not configured",
             "rook_assets": "placeholder only", "network_required_for_core_story": False}

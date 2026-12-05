@@ -409,8 +409,8 @@ def get_settings():
         "visual_style": "2.5D", "story_ai": "hybrid", "publishing": "approval_required",
         "batch_size": 10, "export_width": 720, "export_height": 1280, "export_fps": 30,
         "processing": "sequential",
-        "mascot": {"name": "ROOK", "character_id": "BT-001", "assets_installed": False,
-                   "renderer_note": "Current renderer uses a temporary geometric stand-in."},
+        "mascot": {"name": "ROOK", "character_id": "BT-001", "assets_installed": any(CHARACTER_ASSET_DIR.glob("front.*")),
+                   "renderer_note": "Uploaded front art is used as a static image; rigging and animation are not implemented."},
         "capabilities": {"local_story_templates": True, "openrouter_configured": openrouter_configured(), "windows_sapi_voice": True,
                          "ffmpeg_render": bool(find_ffmpeg()), "youtube_upload": False},
     }
@@ -420,4 +420,4 @@ def get_settings():
 def capabilities():
     return {"story_engine": "OpenRouter + local template fallback" if openrouter_configured() else "local templates (configure OPENROUTER_API_KEY for online AI)", "openrouter_configured": openrouter_configured(), "voice_engine": "Windows SAPI via pyttsx3",
             "ffmpeg": bool(find_ffmpeg()), "youtube_publishing": "not configured",
-            "rook_assets": "placeholder only", "network_required_for_core_story": False}
+            "rook_assets": "front image installed (static)" if any(CHARACTER_ASSET_DIR.glob("front.*")) else "geometric placeholder", "network_required_for_core_story": False}

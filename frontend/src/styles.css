@@ -270,3 +270,11 @@ h1,h2,h3,p{margin-top:0}
 .voice-tuning input[type=range]{accent-color:#c65a60;padding:0;background:transparent}
 .voice-audio-player{width:100%;margin-top:10px;height:38px}
 @media(max-width:650px){.voice-tuning{grid-template-columns:1fr}}
+
+
+/* YouTube thumbnail generation and review */
+.thumbnail-tools{display:grid;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid #303133}
+.thumbnail-tools>.secondary-button{justify-self:start;display:inline-flex;align-items:center;gap:7px}
+.thumbnail-preview{display:grid;gap:8px;max-width:640px}
+.thumbnail-preview img{display:block;width:100%;height:auto;border:1px solid #454649;border-radius:6px;background:#111}
+.thumbnail-preview .download-link{display:inline-flex;align-items:center;gap:6px;color:#d9a0a2;text-decoration:none;font-size:10px}

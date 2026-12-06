@@ -18,6 +18,8 @@ class RenderQueueSchemaTests(unittest.TestCase):
                 try:
                     columns = {row["name"] for row in db.execute("PRAGMA table_info(render_jobs)")}
                     self.assertTrue({"id", "batch_id", "project_id", "status", "attempts", "error"} <= columns)
+                    script_columns = {row["name"] for row in db.execute("PRAGMA table_info(project_scripts)")}
+                    self.assertTrue({"voice_id", "voice_rate", "voice_volume"} <= script_columns)
                 finally:
                     db.close()
 

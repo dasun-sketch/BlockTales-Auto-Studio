@@ -1,6 +1,8 @@
 # Changelog
 
 ## 0.7.0
+- Added a subtle looping four-keyframe idle sway to procedural ROOK during scene playback.
+- Thumbnail generation now uses uploaded ROOK pose art when available, with the procedural stand-in as fallback.
 - Added story-based YouTube metadata drafts with editable title, description and tags.
 - Added real-life story verification reminder to generated metadata.
 - Added one-click 1280×720 YouTube thumbnail generation from saved project title and story hook.

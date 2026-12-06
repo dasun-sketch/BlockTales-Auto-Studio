@@ -72,14 +72,15 @@ def _credentials():
 
 
 def upload_video(file_path: Path, title: str, description: str, tags: list[str],
-                 privacy_status: str, publish_at: datetime | None = None) -> dict:
+                 privacy_status: str, publish_at: datetime | None = None,
+                 made_for_kids: bool = False) -> dict:
     if not file_path.is_file():
         raise RuntimeError("The selected MP4 export no longer exists.")
     credentials = _credentials()
     from googleapiclient.discovery import build
     from googleapiclient.http import MediaFileUpload
     youtube = build("youtube", "v3", credentials=credentials, cache_discovery=False)
-    status = {"privacyStatus": privacy_status, "selfDeclaredMadeForKids": False}
+    status = {"privacyStatus": privacy_status, "selfDeclaredMadeForKids": bool(made_for_kids)}
     if publish_at is not None:
         if privacy_status != "private":
             raise RuntimeError("Scheduled publishing must use Private visibility until its scheduled time.")

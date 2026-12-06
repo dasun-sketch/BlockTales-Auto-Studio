@@ -122,14 +122,15 @@ export default function App() {
   }
 
   async function saveScript() {
-    if (!selectedId || !script) return;
+    if (!selectedId || !script) return false;
     setBusy("save");
     try {
       const payload = {logline:script.logline || "",hook:script.hook || "",narration:script.narration || "",
         disclaimer:script.disclaimer || "",scenes:script.scenes || []};
       const saved = await api(`/api/projects/${selectedId}/script`, {method:"PUT",body:JSON.stringify(payload)});
       setScript(saved); await refresh(); setNotice("Script and scene plan saved locally.");
-    } catch (e) { setNotice(e.message); }
+      return true;
+    } catch (e) { setNotice(e.message); return false; }
     finally { setBusy(""); }
   }
 
@@ -141,7 +142,7 @@ export default function App() {
         const result = await api(`/api/projects/${selectedId}/voice`, {method:"POST"});
         setNotice(`Narration generated: ${result.file_name} · ${result.voice}`); return result;
       } else if (kind === "render") {
-        if (script) await saveScript();
+        if (script && !(await saveScript())) return null;
         const result = await api(`/api/projects/${selectedId}/render`, {method:"POST"});
         setNotice(`Video exported: ${result.file_name} (${Math.round(result.size_bytes/1024)} KB)`);
         await refresh(); setSection("Video Studio");
@@ -151,11 +152,16 @@ export default function App() {
   }
 
   async function approveProject(id) {
+    if(!script)return setNotice("Generate a script before approving this project.");
+    setBusy("approve");
     try {
-      if(script) await api(`/api/projects/${id}/script`,{method:"PUT",body:JSON.stringify({logline:script.logline||"",hook:script.hook||"",narration:script.narration||"",disclaimer:script.disclaimer||"",scenes:script.scenes||[]})});
-      await api(`/api/projects/${id}?status=approved`, {method:"PATCH"}); await refresh(); setNotice("Script saved and approved for production. This does not approve publishing.");
+      const saved=await api(`/api/projects/${id}/script`,{method:"PUT",body:JSON.stringify({logline:script.logline||"",hook:script.hook||"",narration:script.narration||"",disclaimer:script.disclaimer||"",scenes:script.scenes||[]})});
+      setScript(saved);
+      await api(`/api/projects/${id}?status=approved`, {method:"PATCH"});
+      await refresh(); setNotice("Script saved and approved for production. This does not approve publishing.");
     }
     catch(e){setNotice(e.message);}
+    finally{setBusy("");}
   }
 
   async function assignProject(batchId, projectId) {

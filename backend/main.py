@@ -150,10 +150,16 @@ def create_project(payload: ProjectCreate):
 @app.patch("/api/projects/{project_id}")
 def update_project(project_id: int, status: Literal["idea", "script", "approved", "archived"]):
     with get_connection() as db:
-        cursor = db.execute("UPDATE projects SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
-                            (status, project_id))
-        if not cursor.rowcount:
-            raise HTTPException(status_code=404, detail="Project not found.")
+        _project_or_404(db, project_id)
+        if status == "approved":
+            script = _get_script(db, project_id)
+            if script is None:
+                raise HTTPException(status_code=409, detail="Generate and save a script before approving this project.")
+            issues = validate_story(script)
+            if issues:
+                raise HTTPException(status_code=409, detail={"message": "The script is not ready for approval.", "issues": issues})
+        db.execute("UPDATE projects SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                   (status, project_id))
         return _project_or_404(db, project_id)
 
 

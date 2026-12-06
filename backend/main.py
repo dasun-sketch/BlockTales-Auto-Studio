@@ -21,7 +21,7 @@ from dotenv import load_dotenv
 
 from backend.database import ROOT_DIR, DB_PATH, get_connection, init_db, row_to_dict
 from backend.ai_provider import generate_with_openrouter, is_configured as openrouter_configured
-from backend.media_engine import EXPORT_DIR, find_ffmpeg, render_short, synthesize_voice, list_voice_options
+from backend.media_engine import EXPORT_DIR, find_ffmpeg, render_short, synthesize_voice, list_voice_options, create_thumbnail
 from backend.story_engine import build_story, validate_story
 from backend.youtube_service import credentials_status, connect_youtube, save_client_secret, upload_video as youtube_upload
 from backend.queue_worker import (
@@ -42,7 +42,7 @@ async def lifespan(_: FastAPI):
         stop_worker()
 
 
-app = FastAPI(title="BlockTales Auto Studio API", version="0.6.0",
+app = FastAPI(title="BlockTales Auto Studio API", version="0.7.0",
               description="Local-first Roblox Shorts production workspace.", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
@@ -108,7 +108,7 @@ def _get_script(db, project_id: int):
 
 @app.get("/")
 def root():
-    return {"name": "BlockTales Auto Studio API", "version": "0.6.0", "status": "online"}
+    return {"name": "BlockTales Auto Studio API", "version": "0.7.0", "status": "online"}
 
 
 @app.get("/api/health")
@@ -334,6 +334,36 @@ def download_export(file_name: str):
     if not path.is_file():
         raise HTTPException(status_code=404, detail="Export not found.")
     return FileResponse(path, media_type="video/mp4", filename=file_name)
+
+
+@app.post("/api/projects/{project_id}/thumbnail")
+def generate_project_thumbnail(project_id: int):
+    with get_connection() as db:
+        project = _project_or_404(db, project_id)
+        script = _get_script(db, project_id)
+    if not script:
+        raise HTTPException(status_code=400, detail="Generate and save a story script before creating its thumbnail.")
+    scene = (script.get("scenes") or [{}])[0]
+    scene = {**scene, "hook": script.get("hook", "")}
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    file_name = f"blocktales_thumbnail_{project_id}_{stamp}.jpg"
+    output = EXPORT_DIR / "thumbnails" / file_name
+    try:
+        create_thumbnail(project["title"], scene, output)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Thumbnail generation failed: {exc}") from exc
+    return {"status": "ready", "file_name": file_name, "download_url": f"/api/thumbnails/{file_name}",
+            "width": 1280, "height": 720}
+
+
+@app.get("/api/thumbnails/{file_name}")
+def download_thumbnail(file_name: str):
+    if Path(file_name).name != file_name or not file_name.lower().endswith(".jpg"):
+        raise HTTPException(status_code=400, detail="Invalid thumbnail filename.")
+    path = EXPORT_DIR / "thumbnails" / file_name
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Thumbnail not found.")
+    return FileResponse(path, media_type="image/jpeg", filename=file_name)
 
 
 @app.get("/api/batches")

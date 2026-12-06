@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import threading
 from typing import Any
 
@@ -34,6 +35,18 @@ def _finish_batch(db, batch_id: int) -> None:
     db.execute("UPDATE batches SET status=? WHERE id=?", (final, batch_id))
 
 
+def _update_progress(job_id: int, progress: int) -> None:
+    db = _connect()
+    try:
+        db.execute(
+            "UPDATE render_jobs SET progress=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='running'",
+            (max(0, min(99, int(progress))), job_id),
+        )
+        db.commit()
+    finally:
+        db.close()
+
+
 def _process_job(job: dict[str, Any]) -> None:
     db = _connect()
     try:
@@ -41,13 +54,15 @@ def _process_job(job: dict[str, Any]) -> None:
         script_row = db.execute("SELECT * FROM project_scripts WHERE project_id=?", (job["project_id"],)).fetchone()
         if project is None or script_row is None:
             raise RuntimeError("Project or saved script no longer exists.")
-        import json
         script = dict(script_row)
         script["scenes"] = json.loads(script.pop("scenes_json"))
         issues = validate_story(script)
         if issues:
             raise RuntimeError("Script validation failed: " + "; ".join(issues))
-        rendered = render_short(project["id"], project["title"], script["scenes"], script["narration"])
+        rendered = render_short(
+            project["id"], project["title"], script["scenes"], script["narration"],
+            progress_callback=lambda value: _update_progress(job["id"], value),
+        )
         db.execute(
             "INSERT INTO exports(project_id,file_name,file_path,size_bytes,width,height,fps) VALUES(?,?,?,?,?,?,?)",
             (project["id"], rendered["file_name"], rendered["video_path"], rendered["size_bytes"],
@@ -197,11 +212,10 @@ def enqueue_batch_jobs(batch_id: int) -> dict[str, Any]:
                 (batch_id, item["id"]),
             )
             added.append({"job_id": cur.lastrowid, "project_id": item["id"], "title": item["title"]})
-        if not added:
-            raise ValueError("No approved, valid scripts were available to queue.")
-        db.execute("UPDATE batches SET status='queued' WHERE id=?", (batch_id,))
-        db.commit()
-        _wake.set()
+        if added:
+            db.execute("UPDATE batches SET status='queued' WHERE id=?", (batch_id,))
+            db.commit()
+            _wake.set()
         return {"batch_id": batch_id, "queued": len(added), "jobs": added, "skipped": skipped}
     finally:
         db.close()

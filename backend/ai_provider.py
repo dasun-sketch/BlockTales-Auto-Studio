@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import os
-import urllib.error
+import re
 import urllib.request
 
 
@@ -10,8 +10,14 @@ def is_configured() -> bool:
     return bool(os.getenv("OPENROUTER_API_KEY", "").strip())
 
 
+def _has_rook_first_person(scenes: list[dict]) -> bool:
+    """Reject online drafts that drift into detached third-person narration."""
+    pronouns = re.compile(r"\b(i|i'm|i’ve|i'd|i'll|me|my|mine|we|we're|we've|our|us)\b", re.I)
+    return all(pronouns.search(str(scene.get("narration", ""))) for scene in scenes)
+
+
 def generate_with_openrouter(title: str, concept: str, story_type: str) -> dict | None:
-    """Optional online story generation. Returns None when no API key is configured."""
+    """Optional online first-person ROOK story generation."""
     api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
     if not api_key:
         return None
@@ -21,16 +27,22 @@ def generate_with_openrouter(title: str, concept: str, story_type: str) -> dict 
         "Create a concise YouTube Shorts story plan for the BlockTales channel. "
         "Return ONLY valid JSON with keys: logline, hook, narration, disclaimer, scenes. "
         "scenes must be an array of exactly five objects with keys position, beat, narration, visual, duration. "
-        "Use beats HOOK, SETUP, CONFLICT, TURN, PAYOFF. Narration should sound natural when read aloud, "
-        "be suitable for a 35–60 second Short, and avoid unsupported claims. "
+        "Use beats HOOK, SETUP, CONFLICT, TURN, PAYOFF. Narration should be natural aloud and suitable for a 35–60 second Short. "
+        "MANDATORY POV: ROOK himself tells the entire story directly to the viewer in FIRST PERSON. "
+        "Every one of the five scene narration fields MUST contain first-person language such as I, me, my or we. "
+        "Write like popular Roblox story Shorts: conversational, personal, emotionally engaging, with ROOK saying things like "
+        "'I thought...', 'I went...', 'I couldn't believe...', 'Then I realised...'. "
+        "Never narrate ROOK from outside as 'ROOK did...' or 'he went...'. ROOK is the narrator and protagonist. "
+        "Keep all five beats in ROOK's own voice, not a detached documentary voice. "
         "The recurring protagonist is ROOK, a block-style character. "
         f"Story type: {kind}. Title: {title}. Concept: {concept}. "
-        "For real-life topics, do not invent facts, names, dates or quotes; mark unknown details for verification."
+        "For real-life topics, ROOK is only the storyteller and must not pretend to have witnessed or personally experienced the real event. "
+        "Use honest framing such as 'I came across this story'. Do not invent facts, names, dates or quotes; mark unknown details for verification."
     )
     body = json.dumps({
         "model": model,
         "messages": [
-            {"role": "system", "content": "You are a careful short-form story editor. Output valid JSON only."},
+            {"role": "system", "content": "You are a careful Roblox Shorts storyteller writing entirely in ROOK's first-person voice. Output valid JSON only."},
             {"role": "user", "content": prompt},
         ],
         "temperature": 0.75,
@@ -56,13 +68,17 @@ def generate_with_openrouter(title: str, concept: str, story_type: str) -> dict 
         scenes = result.get("scenes")
         if not isinstance(scenes, list) or len(scenes) != 5:
             return None
+        if not _has_rook_first_person(scenes):
+            return None
         for index, scene in enumerate(scenes):
             scene["position"] = index + 1
             scene.setdefault("duration", max(5, min(14, round(len(scene.get("narration", "").split()) / 2.4))))
-            scene.setdefault("visual", "Block-style cinematic scene.")
-        result.setdefault("disclaimer", "AI-assisted draft. Review all details before publishing.")
+            scene.setdefault("visual", "Block-style cinematic scene with ROOK on screen.")
+        result.setdefault("disclaimer", "AI-assisted first-person ROOK draft. Review all details before publishing.")
         result.setdefault("logline", concept)
         result.setdefault("hook", scenes[0].get("narration", ""))
+        result["narrator"] = "ROOK"
+        result["point_of_view"] = "first_person"
         result["narration"] = " ".join(scene.get("narration", "").strip() for scene in scenes)
         return result
     except Exception:

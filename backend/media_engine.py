@@ -243,6 +243,45 @@ def create_scene_image(title: str, scene: dict, index: int, output: Path) -> Non
     image.save(output, quality=92)
 
 
+
+def create_thumbnail(title: str, scene: dict, output: Path) -> None:
+    """Create a lightweight 16:9 YouTube thumbnail using the same visual identity as Shorts."""
+    width, height = 1280, 720
+    top, horizon, accent = (18, 29, 46), (65, 83, 101), (210, 74, 78)
+    image = Image.new("RGB", (width, height), top)
+    draw = ImageDraw.Draw(image)
+    for y in range(height):
+        t = y / height
+        color = tuple(int(top[i] * (1 - t) + horizon[i] * t) for i in range(3))
+        draw.line((0, y, width, y), fill=color)
+    # Low-cost block skyline and floor provide depth without a 3D renderer.
+    blocks = [(0, 390, 160, 720), (150, 300, 300, 720), (285, 420, 430, 720),
+              (410, 350, 555, 720), (540, 445, 690, 720), (680, 330, 820, 720),
+              (800, 410, 930, 720)]
+    for i, (x1, y1, x2, y2) in enumerate(blocks):
+        shade = 38 + (i % 3) * 8
+        draw.rectangle((x1, y1, x2, y2), fill=(shade, shade + 8, shade + 17))
+        draw.polygon([(x1, y1), (x1 + 22, y1 - 18), (x2 + 22, y1 - 18), (x2, y1)], fill=(shade + 18, shade + 24, shade + 31))
+        for wx in range(x1 + 18, x2 - 12, 42):
+            draw.rectangle((wx, y1 + 30, wx + 13, y1 + 52), fill=(accent[0], accent[1], accent[2]))
+    draw.rectangle((0, 0, 14, height), fill=accent)
+    # Character remains on the right so the title stays readable on mobile.
+    _draw_rook(draw, 1010, 700, str(scene.get("thumbnail_pose", "surprised")))
+    draw.rounded_rectangle((54, 58, 360, 105), radius=8, fill=accent)
+    draw.text((76, 71), "BLOCKTALES  /  ROOK STORY", font=_font(20, True), fill=(255, 248, 240))
+    words = textwrap.wrap(str(title).strip().upper() or "EVERY BLOCK HAS A STORY", width=17)[:3]
+    y = 190
+    for line in words:
+        draw.text((58, y), line, font=_font(68, True), fill=(250, 247, 239), stroke_width=2, stroke_fill=(12, 15, 20))
+        y += 82
+    hook = textwrap.wrap(str(scene.get("hook", "A STORY YOU DIDN'T EXPECT" )).strip().upper(), width=34)[:1]
+    if hook:
+        draw.text((62, 490), hook[0], font=_font(23, True), fill=(239, 191, 151))
+    draw.text((62, 655), "EVERY BLOCK HAS A STORY.", font=_font(17, True), fill=(190, 197, 202))
+    output.parent.mkdir(parents=True, exist_ok=True)
+    image.save(output, format="JPEG", quality=90, optimize=True)
+
+
 def find_ffmpeg() -> str | None:
     return shutil.which("ffmpeg")
 

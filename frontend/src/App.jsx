@@ -321,13 +321,14 @@ function VoiceStudio({projects,selectedId,setSelectedId,script,onVoice,busy}){
   const [rate,setRate]=useState(172);
   const [volume,setVolume]=useState(0.95);
   const [loadingVoices,setLoadingVoices]=useState(true);
+  const [voiceError,setVoiceError]=useState("");
   useEffect(()=>{
     let active=true;
     api("/api/voice/voices").then(result=>{
       if(!active)return;
       setVoiceOptions(result);
       setVoiceId(current=>current||result.default_voice_id||"");
-    }).catch(()=>{}).finally(()=>{if(active)setLoadingVoices(false);});
+    }).catch(error=>{if(active)setVoiceError(error.message);}).finally(()=>{if(active)setLoadingVoices(false);});
     return()=>{active=false;};
   },[]);
   useEffect(()=>{
@@ -354,7 +355,8 @@ function VoiceStudio({projects,selectedId,setSelectedId,script,onVoice,busy}){
       <button className="primary-button" onClick={generate} disabled={!script?.narration||!!busy||loadingVoices}><Mic2 size={15}/>{busy==="voice"?"Generating voice…":"Generate narration WAV"}</button>
       {audioFile&&<div className="audio-ready"><Check size={15}/><span>{audioFile}</span><a href={API+`/api/audio/${audioFile}`} download>Download WAV <Download size={13}/></a></div>}
       {audioFile&&<audio className="voice-audio-player" controls preload="metadata" src={API+`/api/audio/${audioFile}`}/>}
-      {!loadingVoices&&!voiceOptions.voices.length&&<p className="muted small">No Windows SAPI voices were returned. Check Windows Settings → Time & language → Speech.</p>}
+      {voiceError&&<p className="muted small">Voice detection failed: {voiceError}</p>}
+      {!loadingVoices&&!voiceOptions.voices.length&&!voiceError&&<p className="muted small">No Windows SAPI voices were returned. Check Windows Settings → Time & language → Speech.</p>}
     </Panel>
     <Panel title="Before recording" subtitle="Quick narration checklist."><div className="pipeline">{["Proofread names and pronunciation","Keep sentences short and conversational","Listen to the generated WAV before rendering","For real events, verify facts before recording"].map((x,i)=><div className="pipeline-step" key={x}><div className="step-number">{i+1}</div><div><strong>{x}</strong></div></div>)}</div></Panel>
   </div>;

@@ -222,7 +222,7 @@ export default function App() {
       <nav className="nav-list">{nav.map(({label,icon:Icon})=><button key={label} className={`nav-item ${section===label?"selected":""}`} onClick={()=>setSection(label)}><Icon size={17}/><span>{label}</span></button>)}</nav>
       <div className="sidebar-bottom"><button className={`nav-item ${section==="Settings"?"selected":""}`} onClick={()=>setSection("Settings")}><Settings2 size={17}/><span>Settings</span></button>
         <div className="profile-card"><div className="profile-avatar">BT</div><div className="profile-copy"><strong>BlockTales</strong><span>Creator workspace</span></div><ChevronDown size={15}/></div>
-        <div className="version">LOCAL BUILD · v0.5.0</div>
+        <div className="version">LOCAL BUILD · v0.6.0</div>
       </div>
     </aside>
 

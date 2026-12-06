@@ -280,3 +280,15 @@ h1,h2,h3,p{margin-top:0}
 .thumbnail-preview .download-link{display:inline-flex;align-items:center;gap:6px;color:#d9a0a2;text-decoration:none;font-size:10px}
 
 .metadata-button{justify-self:start;display:inline-flex;align-items:center;gap:7px}
+
+
+.sheet-import{display:grid;gap:11px;padding:15px;background:#202123;border:1px solid #393a3c;border-radius:6px;margin-top:12px}
+.sheet-file{display:grid;gap:7px;font:9px Consolas;color:#929294;letter-spacing:.8px}
+.sheet-file input{width:100%;background:#121315;border:1px solid #38393b;border-radius:5px;padding:10px;color:#eee;font:11px 'Segoe UI',Arial,sans-serif}
+.sheet-import .primary-button,.asset-upload .secondary-button{justify-self:start;display:inline-flex;align-items:center;gap:7px;max-width:100%;white-space:normal;text-align:left}
+.rook-reference-preview{display:flex;align-items:center;gap:24px;min-height:260px;flex-wrap:wrap;padding:10px 0 20px}
+.rook-reference-art{width:190px;height:235px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 80%,#35313f,#1c1d20 70%);border:1px solid #38393b;border-radius:6px;overflow:hidden}
+.rook-reference-art .rook-drawing{transform:scale(.82);transform-origin:center}
+.rook-reference-preview>div:last-child{flex:1;min-width:210px}
+.rook-reference-preview h2{font:700 17px 'Segoe UI';color:#eee;max-width:340px;margin:10px 0}
+@media(max-width:600px){.rook-reference-preview{justify-content:center}.rook-reference-preview>div:last-child{min-width:100%}}

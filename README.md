@@ -20,6 +20,7 @@ A local-first production workspace for creating Roblox-inspired YouTube Shorts. 
 - In-studio MP4 preview and export review before download or publishing.
 - Portable full-project backup download covering the SQLite database, exports and character assets; external credentials are intentionally excluded.
 - Safe ROOK asset replacement and per-slot deletion.
+- Story-based YouTube metadata drafts for editable titles, descriptions, hashtags and tags.
 - YouTube Desktop OAuth connection, private/unlisted/public upload options, and private scheduled uploads.
 - Separate production approval and publishing approval. No automatic public upload.
 - GitHub Actions checks for backend tests and frontend production build.

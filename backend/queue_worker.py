@@ -226,6 +226,12 @@ def pause_batch_jobs(batch_id: int) -> dict[str, Any]:
     try:
         if not db.execute("SELECT 1 FROM batches WHERE id=?", (batch_id,)).fetchone():
             raise ValueError("Batch not found.")
+        active = db.execute(
+            "SELECT COUNT(*) n FROM render_jobs WHERE batch_id=? AND status IN ('queued','running')",
+            (batch_id,),
+        ).fetchone()["n"]
+        if not active:
+            raise ValueError("This batch has no queued or running jobs to pause.")
         db.execute("UPDATE batches SET status='paused' WHERE id=?", (batch_id,))
         db.commit()
         return {"batch_id": batch_id, "status": "paused", "note": "The current render is allowed to finish; remaining jobs are held."}
@@ -238,6 +244,12 @@ def resume_batch_jobs(batch_id: int) -> dict[str, Any]:
     try:
         if not db.execute("SELECT 1 FROM batches WHERE id=?", (batch_id,)).fetchone():
             raise ValueError("Batch not found.")
+        waiting = db.execute(
+            "SELECT COUNT(*) n FROM render_jobs WHERE batch_id=? AND status='queued'",
+            (batch_id,),
+        ).fetchone()["n"]
+        if not waiting:
+            raise ValueError("This batch has no queued jobs to resume.")
         db.execute("UPDATE batches SET status='queued' WHERE id=?", (batch_id,))
         db.commit()
         _wake.set()
@@ -252,8 +264,8 @@ def retry_render_job(job_id: int) -> dict[str, Any]:
         row = db.execute("SELECT * FROM render_jobs WHERE id=?", (job_id,)).fetchone()
         if row is None:
             raise ValueError("Render job not found.")
-        if row["status"] == "running":
-            raise ValueError("A running render cannot be retried.")
+        if row["status"] != "failed":
+            raise ValueError("Only failed render jobs can be retried.")
         db.execute(
             "UPDATE render_jobs SET status='queued',progress=0,error='',updated_at=CURRENT_TIMESTAMP WHERE id=?",
             (job_id,),

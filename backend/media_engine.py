@@ -4,6 +4,8 @@ import json
 import shutil
 import subprocess
 import textwrap
+import wave
+from datetime import datetime
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -113,11 +115,18 @@ def render_short(project_id: int, title: str, scenes: list[dict], narration: str
     work.mkdir(parents=True, exist_ok=True)
     audio = work / "narration.wav"
     synthesize_voice(narration, audio)
+    # Match each visual beat to its share of the spoken narration instead of
+    # truncating a longer voice track at the last still frame.
+    with wave.open(str(audio), "rb") as wav:
+        audio_duration = wav.getnframes() / float(wav.getframerate() or 1)
+    scene_weights = [max(1, len(str(scene.get("narration", "")).split())) for scene in scenes]
+    total_weight = sum(scene_weights) or len(scenes)
     entries = []
     for index, scene in enumerate(scenes):
         frame = work / f"scene_{index + 1:02d}.png"
         create_scene_image(title, scene, index, frame)
-        entries.append((frame, max(2, int(scene.get("duration", 5)))))
+        duration = max(2.0, audio_duration * scene_weights[index] / total_weight)
+        entries.append((frame, duration))
     concat = work / "concat.txt"
     lines = []
     for frame, duration in entries:
@@ -125,7 +134,8 @@ def render_short(project_id: int, title: str, scenes: list[dict], narration: str
         lines.extend([f"file '{safe}'", f"duration {duration}"])
     lines.append(f"file '{str(entries[-1][0].resolve()).replace(chr(92), '/')}'")
     concat.write_text("\n".join(lines), encoding="utf-8")
-    output = EXPORT_DIR / f"blocktales_{project_id}.mp4"
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    output = EXPORT_DIR / f"blocktales_{project_id}_{stamp}.mp4"
     command = [
         ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(concat),
         "-i", str(audio), "-vf", "zoompan=z='min(zoom+0.00025,1.06)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=720x1280:fps=30,format=yuv420p",

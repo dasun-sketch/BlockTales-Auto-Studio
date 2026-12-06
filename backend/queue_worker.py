@@ -1,9 +1,6 @@
 from __future__ import annotations
 
 import threading
-import time
-import traceback
-from datetime import datetime
 from typing import Any
 
 from backend.database import get_connection
@@ -180,6 +177,16 @@ def enqueue_batch_jobs(batch_id: int) -> dict[str, Any]:
             issues = validate_story(script)
             if issues:
                 skipped.append({"project_id": item["id"], "title": item["title"], "reason": "; ".join(issues)})
+                continue
+            previous = db.execute(
+                "SELECT status FROM render_jobs WHERE batch_id=? AND project_id=? ORDER BY id DESC LIMIT 1",
+                (batch_id, item["id"]),
+            ).fetchone()
+            if previous and previous["status"] == "completed":
+                skipped.append({"project_id": item["id"], "title": item["title"], "reason": "Already rendered in this batch. Use the existing export or create a new batch for another version."})
+                continue
+            if previous:
+                skipped.append({"project_id": item["id"], "title": item["title"], "reason": "A previous job exists. Use Retry in the render queue to rerun a failed job."})
                 continue
             cur = db.execute(
                 "INSERT INTO render_jobs(batch_id,project_id,status) VALUES(?,?,'queued')",

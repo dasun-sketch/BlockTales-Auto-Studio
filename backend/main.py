@@ -4,6 +4,7 @@ import json
 import io
 import os
 import sqlite3
+import shutil
 import tempfile
 import zipfile
 from datetime import datetime
@@ -158,9 +159,30 @@ def update_project(project_id: int, status: Literal["idea", "script", "approved"
 @app.delete("/api/projects/{project_id}", status_code=204)
 def delete_project(project_id: int):
     with get_connection() as db:
-        cursor = db.execute("DELETE FROM projects WHERE id=?", (project_id,))
-        if not cursor.rowcount:
+        project = db.execute("SELECT id FROM projects WHERE id=?", (project_id,)).fetchone()
+        if project is None:
             raise HTTPException(status_code=404, detail="Project not found.")
+        active = db.execute(
+            "SELECT COUNT(*) n FROM render_jobs WHERE project_id=? AND status IN ('queued','running')",
+            (project_id,),
+        ).fetchone()["n"]
+        if active:
+            raise HTTPException(status_code=409, detail="This project has queued or running render jobs. Pause or finish them before deleting it.")
+        export_paths = [row["file_path"] for row in db.execute(
+            "SELECT file_path FROM exports WHERE project_id=?", (project_id,)
+        ).fetchall()]
+        db.execute("DELETE FROM batch_items WHERE project_id=?", (project_id,))
+        db.execute("DELETE FROM projects WHERE id=?", (project_id,))
+    for raw_path in export_paths:
+        try:
+            path = Path(raw_path).resolve()
+            if path.is_relative_to(EXPORT_DIR.resolve()) and path.is_file():
+                path.unlink()
+        except OSError:
+            pass
+    audio_path = ROOT_DIR / "exports" / "audio" / f"blocktales_{project_id}.wav"
+    audio_path.unlink(missing_ok=True)
+    shutil.rmtree(ROOT_DIR / "data" / "render_work" / f"project_{project_id}", ignore_errors=True)
 
 
 @app.post("/api/projects/{project_id}/generate")

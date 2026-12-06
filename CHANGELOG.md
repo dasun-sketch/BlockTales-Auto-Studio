@@ -1,0 +1,24 @@
+# Changelog
+
+## 0.6.0
+
+- Added beat-aware procedural ROOK poses and expressions for the built-in character stand-in.
+- Added selectable Windows SAPI voices, male-voice preference when available, and per-project speaking-rate and volume controls.
+- Persisted narrator settings in SQLite with an additive migration for existing projects.
+- Applied the selected narrator settings to both preview WAVs and final MP4 renders.
+- Added live FFmpeg progress reporting to the persistent render queue.
+- Added in-studio MP4 preview and full-project ZIP backups.
+- Added safe ROOK asset replacement/deletion and cache-aware previews.
+- Prevented duplicate batch renders and tightened project approval/deletion checks.
+- Required an explicit YouTube made-for-kids audience declaration before upload.
+- Improved YouTube token validity reporting and OAuth client validation.
+
+## 0.5.0
+
+- Added selectable narrator voice and per-project voice settings.
+- Added live render queue progress, backup downloads and in-app export review.
+- Added safer project and character asset management.
+
+## 0.4.0
+
+- Added persistent sequential rendering, batch pause/resume/retry, export preview and project backup.

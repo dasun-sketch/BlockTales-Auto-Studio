@@ -21,7 +21,7 @@ from dotenv import load_dotenv
 
 from backend.database import ROOT_DIR, DB_PATH, get_connection, init_db, row_to_dict
 from backend.ai_provider import generate_with_openrouter, is_configured as openrouter_configured
-from backend.media_engine import EXPORT_DIR, find_ffmpeg, render_short, synthesize_voice
+from backend.media_engine import EXPORT_DIR, find_ffmpeg, render_short, synthesize_voice, list_voice_options
 from backend.story_engine import build_story, validate_story
 from backend.youtube_service import credentials_status, connect_youtube, save_client_secret, upload_video as youtube_upload
 from backend.queue_worker import (
@@ -70,6 +70,12 @@ class ScriptUpdate(BaseModel):
     narration: str = Field(default="", max_length=12000)
     disclaimer: str = Field(default="", max_length=2000)
     scenes: list[dict] = Field(default_factory=list, max_length=20)
+
+
+class VoiceRequest(BaseModel):
+    voice_id: str = Field(default="", max_length=500)
+    rate: int = Field(default=172, ge=120, le=220)
+    volume: float = Field(default=0.95, ge=0.0, le=1.0)
 
 
 class YouTubeUploadRequest(BaseModel):
@@ -240,21 +246,34 @@ def save_script(project_id: int, payload: ScriptUpdate):
         return _get_script(db, project_id)
 
 
+@app.get("/api/voice/voices")
+def get_voice_options():
+    try:
+        return list_voice_options()
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
 @app.post("/api/projects/{project_id}/voice")
-def generate_voice(project_id: int):
+def generate_voice(project_id: int, payload: VoiceRequest = VoiceRequest()):
     with get_connection() as db:
         _project_or_404(db, project_id)
         script = _get_script(db, project_id)
-    if not script or not script["narration"].strip():
-        raise HTTPException(status_code=400, detail="Create a script with narration first.")
+        if not script or not script["narration"].strip():
+            raise HTTPException(status_code=400, detail="Create a script with narration first.")
+        db.execute(
+            "UPDATE project_scripts SET voice_id=?,voice_rate=?,voice_volume=?,updated_at=CURRENT_TIMESTAMP WHERE project_id=?",
+            (payload.voice_id, payload.rate, payload.volume, project_id),
+        )
     audio_dir = ROOT_DIR / "exports" / "audio"
     audio_dir.mkdir(parents=True, exist_ok=True)
     audio_path = audio_dir / f"blocktales_{project_id}.wav"
     try:
-        result = synthesize_voice(script["narration"], audio_path)
+        result = synthesize_voice(script["narration"], audio_path, payload.voice_id, payload.rate, payload.volume)
     except Exception as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
-    return {"status": "ready", "file_name": audio_path.name, "voice": result["voice"]}
+    return {"status": "ready", "file_name": audio_path.name, "voice": result["voice"],
+            "rate": payload.rate, "volume": payload.volume}
 
 
 
@@ -279,7 +298,10 @@ def render_project(project_id: int):
     if issues:
         raise HTTPException(status_code=400, detail={"message": "Script needs attention.", "issues": issues})
     try:
-        result = render_short(project_id, project["title"], script["scenes"], script["narration"])
+        result = render_short(
+            project_id, project["title"], script["scenes"], script["narration"],
+            script.get("voice_id", ""), script.get("voice_rate", 172), script.get("voice_volume", 0.95),
+        )
     except Exception as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     with get_connection() as db:

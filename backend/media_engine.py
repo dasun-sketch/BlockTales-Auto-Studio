@@ -4,9 +4,11 @@ import json
 import shutil
 import subprocess
 import textwrap
+import time
 import wave
 from datetime import datetime
 from pathlib import Path
+from typing import Callable
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -162,21 +164,40 @@ def synthesize_voice(text: str, output: Path) -> dict:
     return {"audio_path": str(output), "voice": "Windows SAPI (system default)"}
 
 
-def render_short(project_id: int, title: str, scenes: list[dict], narration: str) -> dict:
+def render_short(
+    project_id: int,
+    title: str,
+    scenes: list[dict],
+    narration: str,
+    progress_callback: Callable[[int], None] | None = None,
+) -> dict:
     ffmpeg = find_ffmpeg()
     if not ffmpeg:
         raise RuntimeError("FFmpeg was not found. Install FFmpeg and add its bin folder to PATH.")
     if not scenes:
         raise RuntimeError("This project has no scenes to render.")
+    if not narration.strip():
+        raise RuntimeError("Narration is empty. Add narration before rendering.")
+
+    def report(value: int) -> None:
+        if progress_callback:
+            try:
+                progress_callback(max(0, min(99, value)))
+            except Exception:
+                pass
+
     EXPORT_DIR.mkdir(parents=True, exist_ok=True)
+    WORK_DIR.mkdir(parents=True, exist_ok=True)
     work = WORK_DIR / f"project_{project_id}"
     work.mkdir(parents=True, exist_ok=True)
     audio = work / "narration.wav"
+    report(5)
     synthesize_voice(narration, audio)
-    # Match each visual beat to its share of the spoken narration instead of
-    # truncating a longer voice track at the last still frame.
     with wave.open(str(audio), "rb") as wav:
         audio_duration = wav.getnframes() / float(wav.getframerate() or 1)
+    if audio_duration <= 0:
+        raise RuntimeError("The generated narration audio is empty.")
+
     scene_weights = [max(1, len(str(scene.get("narration", "")).split())) for scene in scenes]
     total_weight = sum(scene_weights) or len(scenes)
     entries = []
@@ -185,28 +206,65 @@ def render_short(project_id: int, title: str, scenes: list[dict], narration: str
         create_scene_image(title, scene, index, frame)
         duration = max(2.0, audio_duration * scene_weights[index] / total_weight)
         entries.append((frame, duration))
+        report(18 + int(17 * (index + 1) / len(scenes)))
+
     concat = work / "concat.txt"
     lines = []
     for frame, duration in entries:
         safe = str(frame.resolve()).replace("\\", "/").replace("'", "'\\''")
-        lines.extend([f"file '{safe}'", f"duration {duration}"])
-    lines.append(f"file '{str(entries[-1][0].resolve()).replace(chr(92), '/')}'")
+        lines.extend([f"file '{safe}'", f"duration {duration:.3f}"])
+    last_frame = str(entries[-1][0].resolve()).replace("\\", "/").replace("'", "'\\''")
+    lines.append(f"file '{last_frame}'")
     concat.write_text("\n".join(lines), encoding="utf-8")
-    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     output = EXPORT_DIR / f"blocktales_{project_id}_{stamp}.mp4"
+    progress_file = work / "ffmpeg_progress.txt"
+    log_file = work / "ffmpeg_error.log"
     command = [
-        ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(concat),
-        "-i", str(audio), "-vf", "zoompan=z='min(zoom+0.00025,1.06)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=720x1280:fps=30,format=yuv420p",
+        ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+        "-f", "concat", "-safe", "0", "-i", str(concat),
+        "-i", str(audio),
+        "-vf", "zoompan=z='min(zoom+0.00025,1.06)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=720x1280:fps=30,format=yuv420p",
         "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
-        "-c:a", "aac", "-b:a", "128k", "-shortest", str(output),
+        "-c:a", "aac", "-b:a", "128k", "-shortest",
+        "-progress", str(progress_file), "-nostats", str(output),
     ]
-    result = subprocess.run(command, capture_output=True, text=True, timeout=900)
-    if result.returncode != 0:
-        raise RuntimeError("FFmpeg render failed: " + (result.stderr[-1200:] or "unknown error"))
+    report(40)
+    started = time.monotonic()
+    with log_file.open("w", encoding="utf-8", errors="replace") as error_log:
+        process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=error_log, text=True)
+        last_report = -1
+        while process.poll() is None:
+            if time.monotonic() - started > 900:
+                process.kill()
+                process.wait()
+                raise RuntimeError("FFmpeg render exceeded the 15-minute safety limit.")
+            try:
+                if progress_file.is_file():
+                    progress_text = progress_file.read_text(encoding="utf-8", errors="ignore")
+                    for line in reversed(progress_text.splitlines()):
+                        if line.startswith("out_time_ms="):
+                            elapsed = int(line.split("=", 1)[1]) / 1_000_000
+                            current = 40 + int(55 * min(1.0, elapsed / max(audio_duration, 0.1)))
+                            if current != last_report:
+                                report(current)
+                                last_report = current
+                            break
+            except (OSError, ValueError):
+                pass
+            time.sleep(0.35)
+        return_code = process.returncode
+
+    if return_code != 0 or not output.is_file() or output.stat().st_size < 1024:
+        error_text = log_file.read_text(encoding="utf-8", errors="replace")[-1600:]
+        raise RuntimeError("FFmpeg render failed: " + (error_text or "No valid MP4 was created."))
+    report(99)
     return {
         "video_path": str(output),
         "file_name": output.name,
         "size_bytes": output.stat().st_size,
         "width": WIDTH, "height": HEIGHT, "fps": 30,
         "voice": "Windows SAPI",
+        "duration_seconds": round(audio_duration, 2),
     }

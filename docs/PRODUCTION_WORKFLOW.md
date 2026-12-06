@@ -18,8 +18,8 @@
 2. Listen to the file and correct awkward wording or pronunciation in the script.
 3. Render a project directly in Video Studio, or assign approved projects to a batch.
 4. Queue the batch. The local persistent worker renders one project at a time.
-5. Monitor the queue in Batch Manager. Pause holds remaining jobs after the current render; resume continues the queue. Failed jobs can be retried.
-6. Review the MP4 in a media player before publishing.
+5. Monitor the queue in Batch Manager. Live FFmpeg progress is displayed while a render runs. Pause holds remaining jobs after the current render; resume continues the queue. Failed jobs can be retried.
+6. Preview the MP4 inside Video Studio, then download it if you want to review it in another player.
 
 ## 4. Export profile
 - Vertical 720 × 1280
@@ -45,3 +45,9 @@ Production approval does not approve publishing. The app never automatically pub
 - Voice quality depends on the Windows SAPI voice installed on the computer.
 - OpenRouter is optional; free model availability and quotas are not guaranteed.
 - Rendering is local and sequential to protect modest hardware. Queue records persist in SQLite and interrupted running jobs are re-queued at the next backend startup.
+
+## 6. Back up your work
+1. Open Settings.
+2. Choose Download full backup.
+3. Store the ZIP archive somewhere separate from the laptop.
+4. The archive includes the SQLite database, exports and ROOK assets. It excludes OAuth tokens, OAuth client secrets and API keys; reconnect YouTube and restore your local .env settings separately.

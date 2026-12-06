@@ -32,9 +32,10 @@
 1. Configure YouTube Data API v3 and a Google Desktop OAuth client.
 2. Upload the client JSON in Publishing and connect the channel.
 3. Select the exact export and check the title, description, tags and visibility.
-4. If scheduling, keep the upload private and choose the scheduled time.
-5. Tick the approval checkbox and type PUBLISH.
-6. Verify the uploaded video in YouTube Studio.
+4. Declare whether the video is made for kids. Choose accurately for each upload; this setting affects YouTube's audience classification.
+5. If scheduling, keep the upload private and choose the scheduled time.
+6. Tick the approval checkbox and type PUBLISH.
+7. Verify the uploaded video in YouTube Studio.
 
 Production approval does not approve publishing. The app never automatically publishes a public video.
 

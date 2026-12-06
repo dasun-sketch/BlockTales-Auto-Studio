@@ -145,7 +145,7 @@ def _draw_rook(draw: ImageDraw.ImageDraw, cx: int, ground: int, pose: str = "idl
     draw.line((cx + 29, ground - 393, cx + 47, ground - 405), fill=hair_shadow, width=4)
 
 
-def create_scene_image(title: str, scene: dict, index: int, output: Path) -> None:
+def create_scene_image(title: str, scene: dict, index: int, output: Path, motion_frame: int = 0) -> None:
     # Procedural block-world art keeps the renderer asset-light and friendly to
     # integrated graphics. Uploaded ROOK art is composited as a foreground layer.
     palettes = [
@@ -214,18 +214,20 @@ def create_scene_image(title: str, scene: dict, index: int, output: Path) -> Non
                       "PAYOFF": "happy", "ENDING": "happy"}.get(beat, "idle")
     rook_candidates = sorted(character_dir.glob(f"{preferred_slot}.*")) or sorted(character_dir.glob("front.*"))
     rook_used = False
+    motion_offsets = [(-4, 0), (0, -5), (4, 0), (0, -2)]
+    motion_x, motion_y = motion_offsets[int(motion_frame) % len(motion_offsets)]
     if rook_candidates:
         try:
             rook = Image.open(rook_candidates[0]).convert("RGBA")
             rook.thumbnail((330, 500))
-            image.paste(rook, ((WIDTH - rook.width) // 2, 300), rook)
+            image.paste(rook, ((WIDTH - rook.width) // 2 + motion_x, 300 + motion_y), rook)
             rook_used = True
         except Exception:
             rook_used = False
     if not rook_used:
         pose = {"HOOK": "surprised", "CONFLICT": "angry", "TURN": "surprised",
                 "PAYOFF": "happy", "ENDING": "happy"}.get(beat, "idle")
-        _draw_rook(draw, WIDTH // 2, 825, pose)
+        _draw_rook(draw, WIDTH // 2 + motion_x, 825 + motion_y, pose)
 
     # Editorial lower-third panel with a clear information hierarchy.
     draw.rectangle((0, 940, WIDTH, HEIGHT), fill=(15, 18, 22))
@@ -387,10 +389,23 @@ def render_short(
     total_weight = sum(scene_weights) or len(scenes)
     entries = []
     for index, scene in enumerate(scenes):
-        frame = work / f"scene_{index + 1:02d}.png"
-        create_scene_image(title, scene, index, frame)
         duration = max(2.0, audio_duration * scene_weights[index] / total_weight)
-        entries.append((frame, duration))
+        # Four lightweight character keyframes form a looping idle/breathing sway.
+        # Reusing those frames in the concat list avoids repeatedly drawing the
+        # scene and keeps memory use low on integrated-graphics laptops.
+        keyframes = []
+        for motion_frame in range(4):
+            frame = work / f"scene_{index + 1:02d}_motion_{motion_frame + 1}.png"
+            create_scene_image(title, scene, index, frame, motion_frame=motion_frame)
+            keyframes.append(frame)
+        remaining = duration
+        while remaining > 0.001:
+            for frame in keyframes:
+                if remaining <= 0.001:
+                    break
+                frame_duration = min(0.20, remaining)
+                entries.append((frame, frame_duration))
+                remaining -= frame_duration
         report(18 + int(17 * (index + 1) / len(scenes)))
 
     concat = work / "concat.txt"

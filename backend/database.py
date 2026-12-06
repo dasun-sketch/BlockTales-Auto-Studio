@@ -52,6 +52,9 @@ def init_db() -> None:
                 narration TEXT NOT NULL DEFAULT '',
                 disclaimer TEXT NOT NULL DEFAULT '',
                 scenes_json TEXT NOT NULL DEFAULT '[]',
+                voice_id TEXT NOT NULL DEFAULT '',
+                voice_rate INTEGER NOT NULL DEFAULT 172,
+                voice_volume REAL NOT NULL DEFAULT 0.95,
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
             CREATE TABLE IF NOT EXISTS exports (
@@ -92,6 +95,16 @@ def init_db() -> None:
             CREATE INDEX IF NOT EXISTS idx_render_jobs_batch ON render_jobs(batch_id, status);
             """
         )
+        # Lightweight additive migration for databases created by earlier studio versions.
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(project_scripts)")}
+        migrations = {
+            "voice_id": "TEXT NOT NULL DEFAULT ''",
+            "voice_rate": "INTEGER NOT NULL DEFAULT 172",
+            "voice_volume": "REAL NOT NULL DEFAULT 0.95",
+        }
+        for name, declaration in migrations.items():
+            if name not in columns:
+                db.execute(f"ALTER TABLE project_scripts ADD COLUMN {name} {declaration}")
 
 
 def row_to_dict(row: sqlite3.Row | None) -> dict | None:

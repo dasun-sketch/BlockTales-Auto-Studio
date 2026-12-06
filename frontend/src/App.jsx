@@ -37,6 +37,7 @@ export default function App() {
   const [overview, setOverview] = useState(null);
   const [projects, setProjects] = useState([]);
   const [batches, setBatches] = useState([]);
+  const [queue, setQueue] = useState({jobs:[],counts:{},worker:"unknown"});
   const [exportsList, setExportsList] = useState([]);
   const [capabilities, setCapabilities] = useState(null);
   const [health, setHealth] = useState("checking");
@@ -55,11 +56,11 @@ export default function App() {
 
   const refresh = useCallback(async () => {
     try {
-      const [o,p,b,e,h,c] = await Promise.all([
+      const [o,p,b,e,h,c,q] = await Promise.all([
         api("/api/overview"), api("/api/projects"), api("/api/batches"),
-        api("/api/exports"), api("/api/health"), api("/api/capabilities")
+        api("/api/exports"), api("/api/health"), api("/api/capabilities"), api("/api/queue")
       ]);
-      setOverview(o); setProjects(p); setBatches(b); setExportsList(e);
+      setOverview(o); setProjects(p); setBatches(b); setExportsList(e); setQueue(q);
       setHealth(h.status); setCapabilities(c);
       setSelectedId(current => current || (p[0] ? String(p[0].id) : ""));
     } catch (error) {
@@ -68,6 +69,12 @@ export default function App() {
   }, []);
 
   useEffect(() => { refresh(); }, [refresh]);
+
+  useEffect(() => {
+    if (section !== "Batch Manager") return;
+    const timer = window.setInterval(() => refresh(), 2500);
+    return () => window.clearInterval(timer);
+  }, [section, refresh]);
 
   useEffect(() => {
     let cancelled = false;
@@ -157,15 +164,26 @@ export default function App() {
   }
 
   async function runBatch(batchId) {
-    if(!window.confirm("Render approved projects in this batch one at a time? This can take several minutes.")) return;
+    if(!window.confirm("Add all approved, valid projects in this batch to the persistent render queue? Rendering runs one video at a time and can continue while this window stays open.")) return;
     setBusy("batch-run");
     try {
-      const result=await api(`/api/batches/${batchId}/run`,{method:"POST"});
+      const result=await api(`/api/batches/${batchId}/enqueue`,{method:"POST"});
       await refresh();
-      setNotice(`Batch ${result.status}: ${result.rendered} rendered, ${result.not_rendered} skipped or failed.`);
-      setSection("Video Studio");
+      setNotice(`Queued ${result.queued} video(s). ${result.skipped.length} project(s) were skipped.`);
     } catch(e){setNotice(e.message);}
     finally{setBusy("");}
+  }
+
+  async function controlBatch(batchId, action) {
+    try {
+      const result=await api(`/api/batches/${batchId}/${action}`,{method:"POST"});
+      await refresh(); setNotice(action==="pause"?"Batch paused after the current render.":"Batch resumed.");
+    } catch(e){setNotice(e.message);}
+  }
+
+  async function retryJob(jobId) {
+    try { await api(`/api/queue/jobs/${jobId}/retry`,{method:"POST"}); await refresh(); setNotice("Render job returned to the queue."); }
+    catch(e){setNotice(e.message);}
   }
 
   async function deleteProject(id) {
@@ -218,7 +236,7 @@ export default function App() {
         {section==="Scene Studio"&&<SceneStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} script={script} updateScene={updateScene} onSave={saveScript} busy={busy}/>}
         {section==="Voice Studio"&&<VoiceStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} script={script} onVoice={()=>runAction("voice")} busy={busy}/>}
         {section==="Video Studio"&&<VideoStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} exportsList={exportsList} onRender={()=>runAction("render")} busy={busy} capabilities={capabilities}/>}
-        {section==="Batch Manager"&&<BatchManager batches={batches} projects={projects} onCreate={()=>setModal("batch")} onAssign={assignProject} onRun={runBatch} busy={busy}/>}
+        {section==="Batch Manager"&&<BatchManager batches={batches} projects={projects} queue={queue} onCreate={()=>setModal("batch")} onAssign={assignProject} onRun={runBatch} onPause={id=>controlBatch(id,"pause")} onResume={id=>controlBatch(id,"resume")} onRetry={retryJob} busy={busy}/>}
         {section==="Publishing"&&<Publishing exportsList={exportsList}/>}
         {section==="Settings"&&<Settings capabilities={capabilities}/>}
         <footer className="footer"><span>BLOCKTALES AUTO STUDIO <b>·</b> EVERY BLOCK HAS A STORY.</span><span>LOCAL-FIRST · APPROVAL REQUIRED</span></footer>
@@ -285,16 +303,28 @@ function VoiceStudio({projects,selectedId,setSelectedId,script,onVoice,busy}){
   return <div className="content-grid"><Panel title="Narration studio" subtitle="Offline speech synthesis using the Windows system voice."><ProjectPicker projects={projects} selectedId={selectedId} setSelectedId={setSelectedId}/><div className="voice-card"><div className="voice-icon"><Mic2 size={23}/></div><div><strong>Windows SAPI · System default</strong><span>English voice availability depends on Windows speech settings.</span></div></div><div className="voice-preview">{script?.narration||"Generate a story draft to preview its narration text here."}</div><button className="primary-button" onClick={generate} disabled={!script?.narration||!!busy}><Mic2 size={15}/>{busy==="voice"?"Generating voice…":"Generate narration WAV"}</button>{audioFile&&<div className="audio-ready"><Check size={15}/><span>{audioFile}</span><a href={API+`/api/audio/${audioFile}`} download>Download WAV <Download size={13}/></a></div>}<p className="muted small">Voice output is saved locally under exports/audio. The final video renderer generates its own narration file from the saved script.</p></Panel><Panel title="Before recording" subtitle="Quick narration checklist."><div className="pipeline">{["Proofread names and pronunciation","Keep sentences short and conversational","Check the pacing by listening to the WAV","For real events, verify facts before recording"].map((x,i)=><div className="pipeline-step" key={x}><div className="step-number">{i+1}</div><div><strong>{x}</strong></div></div>)}</div></Panel></div>;
 }
 function VideoStudio({projects,selectedId,setSelectedId,exportsList,onRender,busy,capabilities}){return <><Panel title="Video production" subtitle="Create a vertical MP4 from the selected project's saved script and scene plan."><ProjectPicker projects={projects} selectedId={selectedId} setSelectedId={setSelectedId}/><div className="render-specs"><div><span>FRAME</span><b>720 × 1280</b></div><div><span>FRAME RATE</span><b>30 FPS</b></div><div><span>VIDEO</span><b>H.264</b></div><div><span>AUDIO</span><b>AAC</b></div></div><div className="render-warning"><AlertTriangle size={16}/><span>The renderer uses your uploaded ROOK front image when available, otherwise a geometric stand-in. Camera movement is a simple zoom; rigged character animation and layered parallax are not implemented yet.</span></div><button className="primary-button" onClick={onRender} disabled={!selectedId||!!busy||!capabilities?.ffmpeg}><Clapperboard size={15}/>{busy==="render"?"Rendering…":"Render selected project"}</button>{!capabilities?.ffmpeg&&<p className="muted small">FFmpeg is not currently detected. Install it and add ffmpeg.exe to PATH.</p>}</Panel><Panel title="Export library" subtitle="Rendered videos stored in your local exports folder.">{exportsList.length?<div className="export-list">{exportsList.map(item=><div className="export-row" key={item.id}><div className="project-icon"><FileVideo size={18}/></div><div className="project-info"><strong>{item.project_title} · {item.file_name}</strong><span>{item.width}×{item.height} · {item.fps} FPS · {Math.max(1,Math.round(item.size_bytes/1024))} KB</span></div><a className="download-link" href={API+item.download_url}><Download size={15}/> Download</a></div>)}</div>:<Empty title="No exports yet" desc="Your completed renders will appear here."/>}</Panel></>}
-function BatchManager({batches,projects,onCreate,onAssign,onRun,busy}){
+function BatchManager({batches,projects,queue,onCreate,onAssign,onRun,onPause,onResume,onRetry,busy}){
   const [chosen,setChosen]=useState({});
-  return <Panel title="Production batches" subtitle="Assign projects, then render approved scripts sequentially." action={<button className="primary-button" onClick={onCreate}><Plus size={15}/> New batch</button>}>
-    {batches.length?<div className="batch-list">{batches.map(b=><div className="batch-manage-row" key={b.id}>
-      <div className="batch-row"><div className="batch-symbol"><Layers3 size={18}/></div><div className="batch-copy"><strong>{b.name}</strong><span>{b.item_count} assigned · target {b.target_count}</span></div><span className="status-pill">{b.status}</span></div>
-      <div className="batch-controls"><select value={chosen[b.id]||""} onChange={e=>setChosen({...chosen,[b.id]:e.target.value})}><option value="">Choose a project to add</option>{projects.map(p=><option key={p.id} value={p.id}>{p.title} · {p.status}</option>)}</select><button className="secondary-button" disabled={!chosen[b.id]||!!busy} onClick={()=>onAssign(b.id,chosen[b.id])}>Add project</button><button className="primary-button" disabled={!!busy||!b.item_count} onClick={()=>onRun(b.id)}><Play size={14}/>{busy==="batch-run"?"Running…":"Run approved batch"}</button></div>
-      <p className="muted small">Only projects marked approved with a valid saved script will render. Jobs run one at a time.</p>
-    </div>)}</div>:<Empty title="No batches created" desc="Create your first production batch."/>}
-    <div className="small-note"><FolderKanban size={15}/>{projects.length} projects available to organise. Approval is for production only; publishing still needs separate approval.</div>
-  </Panel>;
+  const counts=queue?.counts||{};
+  const jobs=queue?.jobs||[];
+  return <div className="batch-workspace">
+    <Panel title="Production batches" subtitle="Build a persistent queue of approved stories. The worker renders one video at a time." action={<button className="primary-button" onClick={onCreate}><Plus size={15}/> New batch</button>}>
+      {batches.length?<div className="batch-list">{batches.map(b=><div className="batch-manage-row" key={b.id}>
+        <div className="batch-row"><div className="batch-symbol"><Layers3 size={18}/></div><div className="batch-copy"><strong>{b.name}</strong><span>{b.item_count} assigned · target {b.target_count}</span></div><span className="status-pill">{b.status}</span></div>
+        <div className="batch-controls"><select value={chosen[b.id]||""} onChange={e=>setChosen({...chosen,[b.id]:e.target.value})}><option value="">Choose a project to add</option>{projects.map(p=><option key={p.id} value={p.id}>{p.title} · {p.status}</option>)}</select><button className="secondary-button" disabled={!chosen[b.id]||!!busy} onClick={()=>onAssign(b.id,chosen[b.id])}>Add project</button><button className="primary-button" disabled={!!busy||!b.item_count||b.status==="running"} onClick={()=>onRun(b.id)}><Play size={14}/>{busy==="batch-run"?"Queueing…":"Queue approved videos"}</button>{b.status==="paused"?<button className="secondary-button" onClick={()=>onResume(b.id)}>Resume</button>:<button className="secondary-button" disabled={b.status!=="running"&&b.status!=="queued"} onClick={()=>onPause(b.id)}>Pause</button>}</div>
+        <p className="muted small">Only approved projects with valid saved scripts are queued. Publishing remains a separate, manually approved step.</p>
+      </div>)}</div>:<Empty title="No batches created" desc="Create your first production batch."/>}
+      <div className="small-note"><FolderKanban size={15}/>{projects.length} projects available · Worker: {queue?.worker||"checking"} · {counts.queued||0} waiting · {counts.running||0} rendering</div>
+    </Panel>
+    <Panel title="Render queue" subtitle="Persistent jobs survive a normal studio restart. Failed jobs can be retried.">
+      {jobs.length?<div className="queue-list">{jobs.map(job=><div className="queue-row" key={job.id}>
+        <div className={`queue-state ${job.status}`}>{job.status==="running"?<Activity size={15}/>:job.status==="completed"?<Check size={15}/>:job.status==="failed"?<AlertTriangle size={15}/>:<Clock3 size={15}/>}</div>
+        <div className="queue-copy"><strong>{job.project_title}</strong><span>{job.batch_name} · Job #{job.id} · attempt {job.attempts}</span>{job.error&&<small>{job.error}</small>}</div>
+        <span className={`queue-status ${job.status}`}>{job.status}</span>
+        {job.status==="failed"&&<button className="secondary-button" onClick={()=>onRetry(job.id)}>Retry</button>}
+      </div>)}</div>:<Empty title="The queue is clear" desc="Queue an approved batch to start background rendering."/>}
+    </Panel>
+  </div>;
 }
 function Publishing({exportsList}){
   const [status,setStatus]=useState({client_configured:false,connected:false});

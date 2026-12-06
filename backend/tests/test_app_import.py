@@ -15,6 +15,11 @@ class AppImportTests(unittest.TestCase):
         self.assertIn("/api/youtube/upload", routes)
         self.assertIn("/api/youtube/connect", routes)
         self.assertIn("/api/youtube/status", routes)
+        self.assertIn("/api/queue", routes)
+        self.assertIn("/api/batches/{batch_id}/enqueue", routes)
+        self.assertIn("/api/batches/{batch_id}/pause", routes)
+        self.assertIn("/api/batches/{batch_id}/resume", routes)
+        self.assertIn("/api/queue/jobs/{job_id}/retry", routes)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,8 @@
 
 **Every Block Has a Story.**
 
+Release: **0.4.0**
+
 A local-first production workspace for creating Roblox-inspired YouTube Shorts. Designed for Windows 10 laptops with modest hardware, with sequential rendering, offline fallbacks, and explicit publishing approval.
 
 ## Production features
@@ -14,7 +16,10 @@ A local-first production workspace for creating Roblox-inspired YouTube Shorts. 
 - Windows SAPI narration through pyttsx3.
 - Pillow-based vertical scene composition and FFmpeg H.264/AAC export.
 - Narration-aware scene timing and uniquely named export versions, so re-renders do not overwrite older files.
-- Persistent sequential render queue with job history, automatic recovery of interrupted jobs, pause/resume, and retry for failed jobs.
+- Persistent sequential render queue with job history, automatic recovery of interrupted jobs, pause/resume, retry for failed jobs, duplicate-render protection, and live FFmpeg progress.
+- In-studio MP4 preview and export review before download or publishing.
+- Portable full-project backup download covering the SQLite database, exports and character assets; external credentials are intentionally excluded.
+- Safe ROOK asset replacement and per-slot deletion.
 - YouTube Desktop OAuth connection, private/unlisted/public upload options, and private scheduled uploads.
 - Separate production approval and publishing approval. No automatic public upload.
 - GitHub Actions checks for backend tests and frontend production build.
@@ -30,6 +35,7 @@ This is a functioning creator studio, not a cloud rendering farm. It is optimize
 - **Online AI:** OpenRouter requires your own API key. Model availability and free quotas are controlled by the provider and are not guaranteed.
 - **YouTube:** requires a Google Cloud project, YouTube Data API v3 and a Desktop OAuth client JSON. Google API quota and consent-screen policies apply.
 - **Queue operation:** queued jobs persist in SQLite and resume after a normal backend restart. The current render is allowed to finish when a batch is paused. Closing Windows or forcibly terminating FFmpeg can interrupt the active job; it is recovered and retried on the next backend start.
+- **Backups:** use Settings → Download full backup. The archive includes the database, exports and assets but deliberately excludes OAuth tokens, OAuth client secrets, .env and API keys. Reconnect external services after restoring a backup.
 
 ## Requirements
 
@@ -103,7 +109,7 @@ ffmpeg -version
 - ROOK assets: assets/characters/rook/
 - OAuth credentials: secrets/ and data/
 
-Back up data, exports, and assets to preserve your work. Keep .env and OAuth files private.
+Use Settings → Download full backup to create a portable archive. Keep .env and OAuth files private; they are not included in backups.
 
 ## Default production profile
 
@@ -112,7 +118,7 @@ Back up data, exports, and assets to preserve your work. Keep .env and OAuth fil
 | Channel | BlockTales |
 | Tagline | Every Block Has a Story. |
 | Mascot | ROOK · BT-001 |
-| Visual direction | 2.5D target; current scene-card renderer |
+| Visual direction | Procedural block-world scene composition with camera movement |
 | Story AI | Hybrid online + local fallback |
 | Narration | Windows SAPI |
 | Publishing | Explicit approval required |

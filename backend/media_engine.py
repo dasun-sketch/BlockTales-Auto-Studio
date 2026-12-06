@@ -230,6 +230,7 @@ def render_short(
         "-c:a", "aac", "-b:a", "128k", "-shortest",
         "-progress", str(progress_file), "-nostats", str(output),
     ]
+    progress_file.unlink(missing_ok=True)
     report(40)
     started = time.monotonic()
     with log_file.open("w", encoding="utf-8", errors="replace") as error_log:

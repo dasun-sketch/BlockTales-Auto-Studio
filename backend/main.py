@@ -445,13 +445,38 @@ async def upload_rook_asset(slot: str = Form(...), file: UploadFile = File(...))
         from PIL import Image
         image = Image.open(io.BytesIO(data))
         image.verify()
+        image = Image.open(io.BytesIO(data))
+        if image.width > 4096 or image.height > 4096:
+            raise ValueError("Character images must be no larger than 4096 × 4096 pixels.")
+        image.load()
     except Exception as exc:
-        raise HTTPException(status_code=400, detail="The uploaded file is not a valid image.") from exc
+        message = str(exc) if isinstance(exc, ValueError) else "The uploaded file is not a valid image."
+        raise HTTPException(status_code=400, detail=message) from exc
     CHARACTER_ASSET_DIR.mkdir(parents=True, exist_ok=True)
+    # A slot has exactly one active file. Prevent stale front.png/front.jpg
+    # duplicates from making the renderer silently select an older reference.
+    for old_asset in CHARACTER_ASSET_DIR.glob(f"{slot}.*"):
+        if old_asset.is_file() and old_asset.suffix.lower() in {".png", ".jpg", ".webp"}:
+            old_asset.unlink()
     target = CHARACTER_ASSET_DIR / f"{slot}{extension}"
     target.write_bytes(data)
     return {"status": "uploaded", "slot": slot, "name": target.name,
             "size_bytes": len(data), "url": f"/api/characters/rook/assets/{target.name}"}
+
+
+@app.delete("/api/characters/rook/assets/{slot}")
+def delete_rook_asset(slot: str):
+    allowed_slots = {"front", "side", "back", "idle", "happy", "angry", "surprised", "walk"}
+    if slot not in allowed_slots:
+        raise HTTPException(status_code=400, detail="Choose a supported character asset slot.")
+    removed = 0
+    for asset in CHARACTER_ASSET_DIR.glob(f"{slot}.*"):
+        if asset.is_file() and asset.suffix.lower() in {".png", ".jpg", ".webp"}:
+            asset.unlink()
+            removed += 1
+    if not removed:
+        raise HTTPException(status_code=404, detail="No asset is installed in that slot.")
+    return {"status": "deleted", "slot": slot}
 
 
 @app.get("/api/characters/rook/assets/{file_name}")

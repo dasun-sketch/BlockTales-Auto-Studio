@@ -20,6 +20,8 @@ class AppImportTests(unittest.TestCase):
         self.assertIn("/api/batches/{batch_id}/pause", routes)
         self.assertIn("/api/batches/{batch_id}/resume", routes)
         self.assertIn("/api/queue/jobs/{job_id}/retry", routes)
+        self.assertIn("/api/backup", routes)
+        self.assertIn("/api/characters/rook/assets/{slot}", routes)
 
 
 if __name__ == "__main__":

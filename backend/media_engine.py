@@ -275,7 +275,7 @@ def render_short(
         "-vf", "zoompan=z='min(zoom+0.00025,1.06)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=720x1280:fps=30,format=yuv420p",
         "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "128k", "-shortest",
-        "-progress", str(progress_file), "-nostats", str(output),
+        "-progress", f"file:{progress_file.resolve().as_posix()}", "-nostats", str(output),
     ]
     progress_file.unlink(missing_ok=True)
     report(40)

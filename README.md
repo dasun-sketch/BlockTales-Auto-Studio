@@ -2,35 +2,34 @@
 
 **Every Block Has a Story.**
 
-A local-first creator workspace for Roblox-inspired YouTube Shorts, built for Windows 10 laptops with modest hardware.
+A local-first production workspace for creating Roblox-inspired YouTube Shorts. Designed for Windows 10 laptops with modest hardware, with sequential rendering, offline fallbacks, and explicit publishing approval.
 
-## What works in this build
+## Production features
 
-- React + Vite web interface
-- FastAPI local backend and SQLite persistence
-- Project library: create, list, update status and delete projects
-- Hybrid story generation: optional OpenRouter model via local `.env` key, with offline template fallback
-- Local story draft generator with a five-beat narrative structure
-- Script editor: logline, hook and narration
-- Scene planner: edit per-scene narration and visual direction
-- ROOK asset library: upload and preview PNG/JPEG/WebP references by pose/expression slot
-- Manual script approval and sequential rendering of approved batch items
-- Windows SAPI narration through pyttsx3 (requires an installed Windows speech voice)
-- Lightweight scene-card image generation with Pillow
-- FFmpeg vertical MP4 renderer (720×1280, 30 FPS, H.264/AAC)
-- Local export library and MP4 download endpoint
-- YouTube Desktop OAuth connection, upload, privacy selection and private scheduled publishing (requires your own Google Cloud OAuth client)
-- Production batch records and project assignment endpoint
-- GitHub Actions checks for Python tests and frontend build
+- React + Vite creator interface and FastAPI local API.
+- SQLite project library for ideas, scripts, scenes, batches, exports and upload history.
+- Hybrid story generation: optional OpenRouter model with an offline template fallback.
+- Five-beat story drafts with editable narration, scene direction and real-life verification warnings.
+- ROOK (BT-001) character reference library with local pose and expression uploads.
+- Windows SAPI narration through pyttsx3.
+- Pillow-based vertical scene composition and FFmpeg H.264/AAC export.
+- Narration-aware scene timing and uniquely named export versions, so re-renders do not overwrite older files.
+- Persistent sequential render queue with job history, automatic recovery of interrupted jobs, pause/resume, and retry for failed jobs.
+- YouTube Desktop OAuth connection, private/unlisted/public upload options, and private scheduled uploads.
+- Separate production approval and publishing approval. No automatic public upload.
+- GitHub Actions checks for backend tests and frontend production build.
 
-## Honest current limitations
+## Important production boundaries
 
-- Online story assistance is optional and requires your own OpenRouter API key. Without it, the local template generator is used. Provider availability and free-model quotas are not guaranteed.
-- Real-life story drafts are not fact-checked. Verify sources, dates, identities and claims before publishing.
-- The renderer uses an uploaded ROOK front image when available (otherwise a geometric stand-in) and applies a simple camera zoom to scene cards. Rigged character animation, layered parallax and the final 2.5D Roblox production engine are not implemented.
-- ROOK's final pose/face assets are not bundled yet.
-- Batch rendering is manually started and runs synchronously, one approved project at a time. It is not an unattended background queue with pause/resume.
-- YouTube publishing requires a Google Cloud project with YouTube Data API v3 enabled and a Desktop OAuth client JSON. It is never automatic: every upload requires a checkbox approval and typing PUBLISH.
+This is a functioning creator studio, not a cloud rendering farm. It is optimized for one local render at a time to avoid overwhelming lower-spec laptops.
+
+- **2.5D maturity:** current renderer composes scene cards and uses camera movement. It is not a fully rigged 3D/2.5D character animation system, and it does not create authentic Roblox gameplay footage.
+- **ROOK artwork:** uploaded images are used as reference/pose images. They are not automatically rigged. Supply approved ROOK artwork to avoid the geometric placeholder.
+- **Voice quality:** narration uses the Windows-installed SAPI voice. A natural studio-quality voice requires a separately selected voice provider or licensed voice asset.
+- **Real-life stories:** generated drafts are not fact-checked. Verify sources, identities, dates, permissions and claims before publication.
+- **Online AI:** OpenRouter requires your own API key. Model availability and free quotas are controlled by the provider and are not guaranteed.
+- **YouTube:** requires a Google Cloud project, YouTube Data API v3 and a Desktop OAuth client JSON. Google API quota and consent-screen policies apply.
+- **Queue operation:** queued jobs persist in SQLite and resume after a normal backend restart. The current render is allowed to finish when a batch is paused. Closing Windows or forcibly terminating FFmpeg can interrupt the active job; it is recovered and retried on the next backend start.
 
 ## Requirements
 
@@ -38,70 +37,88 @@ A local-first creator workspace for Roblox-inspired YouTube Shorts, built for Wi
 - Python 3.10+
 - Node.js 18+
 - FFmpeg installed and available on PATH
-- A Windows speech voice (for offline SAPI narration)
+- A Windows speech voice for offline SAPI narration
 
 ## Install and run
 
 Clone the repository:
 
-```powershell
+~~~powershell
 git clone https://github.com/dasun-sketch/BlockTales-Auto-Studio.git
 cd BlockTales-Auto-Studio
-```
+~~~
 
-For a guided Windows setup, double-click `setup.bat`, then `start_studio.bat`. Or use the manual commands below.\n\nCreate the Python environment and install backend dependencies. The setup script also creates a local `.env` file from `.env.example`:
+Run the guided setup and launcher from the project root:
 
-```powershell
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-```
+~~~powershell
+.\setup.bat
+.\start_studio.bat
+~~~
 
-Start the backend:
+The studio opens at http://127.0.0.1:5173. API documentation is at http://127.0.0.1:8000/docs.
 
-```powershell
-uvicorn backend.main:app --host 127.0.0.1 --port 8000
-```
+## First production workflow
 
-Open a second PowerShell window, then run the frontend:
+1. Create a project and describe the story concept.
+2. Generate a story draft. Edit the hook, narration and scene visual directions.
+3. Save and approve the script for production.
+4. Upload ROOK reference images in Character Studio.
+5. Generate a narration WAV and listen to it.
+6. Render one project directly in Video Studio, or add approved projects to a batch.
+7. In Batch Manager, queue approved projects. The persistent worker processes one video at a time.
+8. Review the exported MP4 before publishing.
+9. Connect YouTube and complete the separate upload approval flow.
 
-```powershell
-cd BlockTales-Auto-Studio\frontend
-npm install
-npm run dev
-```
+See [Production workflow](docs/PRODUCTION_WORKFLOW.md) for the full checklist.
 
-Open the local URL shown by Vite (normally http://127.0.0.1:5173). API documentation is at http://127.0.0.1:8000/docs.
+## Optional online story AI
 
-## Optional online story AI\n\nOpen `.env` in the repository root and set `OPENROUTER_API_KEY` to your own key. `OPENROUTER_MODEL` defaults to `openrouter/free`. Leave the key blank to use the offline local template engine. Never commit your `.env` file.\n\n## YouTube publishing setup\n\n1. Open [Google Cloud Credentials](https://console.cloud.google.com/apis/credentials) and create or select a project.\n2. Enable **YouTube Data API v3** for that project.\n3. Configure the OAuth consent screen. If the app is in Testing mode, add your Google account as a test user.\n4. Create an OAuth Client ID with application type **Desktop app**, then download its JSON file.\n5. In BlockTales Studio → Publishing, upload that JSON and click **Connect YouTube**. Complete Google sign-in in the browser window.\n6. Select a rendered export, review its metadata and visibility, tick the approval checkbox, and type **PUBLISH** before uploading.\n\nOAuth client secrets are stored under the ignored `secrets/` folder and the token is stored under ignored `data/`. Do not share these files or commit them. YouTube API quota and Google verification policies apply.\n\n## FFmpeg
+Open the .env file in the repository root and set your own OPENROUTER_API_KEY. OPENROUTER_MODEL defaults to openrouter/free. Leave the key blank to use the local template generator. Never commit your .env file.
 
-Install FFmpeg using a trusted Windows distribution and add its `bin` directory to your Windows PATH. Confirm in a new terminal:
+## YouTube publishing setup
 
-```powershell
+1. Open [Google Cloud Credentials](https://console.cloud.google.com/apis/credentials) and create or select a project.
+2. Enable **YouTube Data API v3**.
+3. Configure the OAuth consent screen. If the app is in Testing mode, add your Google account as a test user.
+4. Create an OAuth Client ID with application type **Desktop app**, then download its JSON file.
+5. In BlockTales Studio → Publishing, upload that JSON and click **Connect YouTube**.
+6. Select an export, review its metadata and visibility, tick the approval checkbox, and type **PUBLISH** before uploading.
+
+OAuth client secrets are stored under the ignored secrets/ folder and the token is stored under ignored data/. Do not share these files or commit them.
+
+## FFmpeg
+
+Install FFmpeg from a trusted Windows distribution and add its bin directory to PATH. Confirm in a new terminal:
+
+~~~powershell
 ffmpeg -version
-```
+~~~
 
-## Data and output
+## Local data
 
-- SQLite database: `data/blocktales.db`
-- Render working files: `data/render_work/`
-- MP4 exports: `exports/`
-- Standalone narration WAVs: `exports/audio/`
+- SQLite database: data/blocktales.db
+- Render working files: data/render_work/
+- MP4 exports: exports/
+- Standalone narration WAVs: exports/audio/
+- ROOK assets: assets/characters/rook/
+- OAuth credentials: secrets/ and data/
 
-All are local. Back up the `data` and `exports` folders if you want to preserve your projects and finished videos.
+Back up data, exports, and assets to preserve your work. Keep .env and OAuth files private.
 
-## Design and production defaults
+## Default production profile
 
-- Channel: BlockTales
-- Tagline: Every Block Has a Story.
-- Main character: ROOK (BT-001)
-- Visual direction: 2.5D
-- Story AI direction: hybrid (local fallback first in this MVP)
-- Publishing: explicit user approval
-- Export: 720×1280, 30 FPS, H.264/AAC
-- Processing target: sequential, one render at a time
+| Setting | Default |
+|---|---|
+| Channel | BlockTales |
+| Tagline | Every Block Has a Story. |
+| Mascot | ROOK · BT-001 |
+| Visual direction | 2.5D target; current scene-card renderer |
+| Story AI | Hybrid online + local fallback |
+| Narration | Windows SAPI |
+| Publishing | Explicit approval required |
+| Export | 720 × 1280 · 30 FPS · H.264/AAC |
+| Processing | One render at a time |
 
-## Safety
+## Security
 
-The backend binds to localhost by default. Do not expose it to the public internet without adding authentication and appropriate security controls. No upload is performed by the application.
+The backend binds to localhost by default. Do not expose it to the public internet without authentication, CSRF protections and an appropriate deployment configuration. Keep API keys, OAuth client JSON and OAuth tokens out of source control.

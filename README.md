@@ -14,7 +14,7 @@ A local-first production workspace for creating Roblox-inspired YouTube Shorts. 
 - Five-beat story drafts with editable narration, scene direction and real-life verification warnings.
 - ROOK (BT-001) character reference library with safe pose/expression replacement, plus a built-in procedural stand-in with beat-specific idle, surprised, angry and happy poses.
 - Selectable Windows SAPI narrator with per-project voice, speaking-rate and volume settings; voice choices are used for both WAV previews and final MP4 renders.
-- Pillow-based vertical scene composition, camera movement, and one-click 1280×720 YouTube thumbnail generation, with FFmpeg H.264/AAC export.
+- Pillow-based vertical scene composition with looping four-keyframe ROOK idle motion, camera movement, one-click 1280×720 YouTube thumbnail generation, and FFmpeg H.264/AAC export.
 - Narration-aware scene timing and uniquely named export versions, so re-renders do not overwrite older files.
 - Persistent sequential render queue with job history, automatic recovery of interrupted jobs, pause/resume, retry for failed jobs, duplicate-render protection, and live FFmpeg progress.
 - In-studio MP4 preview and export review before download or publishing.

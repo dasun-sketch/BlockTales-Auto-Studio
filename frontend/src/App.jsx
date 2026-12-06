@@ -241,7 +241,7 @@ export default function App() {
         {section==="Story Studio"&&<StoryStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} selectedProject={selectedProject} script={script} setScript={setScript} onGenerate={generateScript} onSave={saveScript} onDelete={deleteProject} onApprove={()=>approveProject(selectedId)} busy={busy}/>}
         {section==="Character Studio"&&<CharacterStudio onNotice={setNotice}/>}
         {section==="Scene Studio"&&<SceneStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} script={script} updateScene={updateScene} onSave={saveScript} busy={busy}/>}
-        {section==="Voice Studio"&&<VoiceStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} script={script} onVoice={settings=>runAction("voice",settings)} busy={busy}/>}
+        {section==="Voice Studio"&&<VoiceStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} script={script} setScript={setScript} onVoice={settings=>runAction("voice",settings)} busy={busy}/>}
         {section==="Video Studio"&&<VideoStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} exportsList={exportsList} onRender={()=>runAction("render")} busy={busy} capabilities={capabilities}/>}
         {section==="Batch Manager"&&<BatchManager batches={batches} projects={projects} queue={queue} onCreate={()=>setModal("batch")} onAssign={assignProject} onRun={runBatch} onPause={id=>controlBatch(id,"pause")} onResume={id=>controlBatch(id,"resume")} onRetry={retryJob} busy={busy}/>}
         {section==="Publishing"&&<Publishing exportsList={exportsList}/>}
@@ -314,7 +314,7 @@ function CharacterStudio({onNotice}){
   </div>;
 }
 function SceneStudio({projects,selectedId,setSelectedId,script,updateScene,onSave,busy}){return <Panel title="Scene planner" subtitle="Edit the visual direction and narration beat for each scene."><ProjectPicker projects={projects} selectedId={selectedId} setSelectedId={setSelectedId}/>{!script?<Empty title="No scene plan available" desc="Choose a project and generate its story in Story Studio first."/>:<><div className="scene-grid">{script.scenes?.map((scene,i)=><div className="scene-card" key={i}><div className="scene-card-top"><span>SCENE {String(i+1).padStart(2,"0")}</span><b>{scene.beat}</b><span>{scene.duration||5}s</span></div><label className="field-label">NARRATION<textarea rows="3" value={scene.narration||""} onChange={e=>updateScene(i,"narration",e.target.value)}/></label><label className="field-label">VISUAL DIRECTION<textarea rows="3" value={scene.visual||""} onChange={e=>updateScene(i,"visual",e.target.value)}/></label></div>)}</div><button className="primary-button" onClick={onSave} disabled={!!busy}><Save size={15}/> Save scene plan</button></>}</Panel>}
-function VoiceStudio({projects,selectedId,setSelectedId,script,onVoice,busy}){
+function VoiceStudio({projects,selectedId,setSelectedId,script,setScript,onVoice,busy}){
   const [audioFile,setAudioFile]=useState("");
   const [voiceOptions,setVoiceOptions]=useState({voices:[],default_voice_id:""});
   const [voiceId,setVoiceId]=useState("");
@@ -339,7 +339,10 @@ function VoiceStudio({projects,selectedId,setSelectedId,script,onVoice,busy}){
   },[selectedId,script?.voice_id,script?.voice_rate,script?.voice_volume,voiceOptions.default_voice_id]);
   async function generate(){
     const result=await onVoice({voice_id:voiceId,rate:Number(rate),volume:Number(volume)});
-    if(result?.file_name)setAudioFile(result.file_name);
+    if(result?.file_name){
+      setAudioFile(result.file_name);
+      setScript(current=>current?({...current,voice_id:voiceId,voice_rate:Number(rate),voice_volume:Number(volume)}):current);
+    }
   }
   const selectedVoice=voiceOptions.voices.find(voice=>voice.id===voiceId);
   return <div className="content-grid">

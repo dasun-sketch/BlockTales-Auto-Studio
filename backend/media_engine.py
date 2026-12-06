@@ -212,7 +212,7 @@ def create_scene_image(title: str, scene: dict, index: int, output: Path, motion
     beat = str(scene.get("beat", "")).upper()
     preferred_slot = {"HOOK": "surprised", "CONFLICT": "angry", "TURN": "surprised",
                       "PAYOFF": "happy", "ENDING": "happy"}.get(beat, "idle")
-    rook_candidates = sorted(character_dir.glob(f"{preferred_slot}.*")) or sorted(character_dir.glob("front.*"))
+    rook_candidates = sorted(character_dir.glob(f"{preferred_slot}.*")) or sorted(character_dir.glob("idle.*")) or sorted(character_dir.glob("front.*"))
     rook_used = False
     motion_offsets = [(-4, 0), (0, -5), (4, 0), (0, -2)]
     motion_x, motion_y = motion_offsets[int(motion_frame) % len(motion_offsets)]
@@ -271,7 +271,7 @@ def create_thumbnail(title: str, scene: dict, output: Path) -> None:
     # stable built-in stand-in. Keep the character clear of the title safe area.
     character_dir = ROOT_DIR / "assets" / "characters" / "rook"
     pose = str(scene.get("thumbnail_pose", "surprised"))
-    rook_candidates = sorted(character_dir.glob(f"{pose}.*")) or sorted(character_dir.glob("front.*"))
+    rook_candidates = sorted(character_dir.glob(f"{pose}.*")) or sorted(character_dir.glob("idle.*")) or sorted(character_dir.glob("front.*"))
     rook_used = False
     if rook_candidates:
         try:

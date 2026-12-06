@@ -292,3 +292,8 @@ h1,h2,h3,p{margin-top:0}
 .rook-reference-preview>div:last-child{flex:1;min-width:210px}
 .rook-reference-preview h2{font:700 17px 'Segoe UI';color:#eee;max-width:340px;margin:10px 0}
 @media(max-width:600px){.rook-reference-preview{justify-content:center}.rook-reference-preview>div:last-child{min-width:100%}}
+
+
+.pov-banner{display:flex;flex-direction:column;gap:4px;padding:12px 14px;margin:14px 0 8px;border:1px solid rgba(146,112,215,.35);border-left:3px solid #9270d7;border-radius:8px;background:rgba(111,79,167,.10)}
+.pov-banner strong{font-size:11px;letter-spacing:.09em;color:#c4a9f5}
+.pov-banner span{font-size:12px;line-height:1.5;color:var(--muted,#a6a0b8)}

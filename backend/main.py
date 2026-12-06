@@ -159,6 +159,7 @@ def update_project(project_id: int, status: Literal["idea", "script", "approved"
 @app.delete("/api/projects/{project_id}", status_code=204)
 def delete_project(project_id: int):
     with get_connection() as db:
+        db.execute("BEGIN IMMEDIATE")
         project = db.execute("SELECT id FROM projects WHERE id=?", (project_id,)).fetchone()
         if project is None:
             raise HTTPException(status_code=404, detail="Project not found.")
@@ -588,8 +589,13 @@ def download_backup():
     temporary.close()
     snapshot_path = archive_path.with_suffix(".sqlite")
     try:
-        with sqlite3.connect(DB_PATH) as source, sqlite3.connect(snapshot_path) as destination:
+        source = sqlite3.connect(DB_PATH)
+        destination = sqlite3.connect(snapshot_path)
+        try:
             source.backup(destination)
+        finally:
+            destination.close()
+            source.close()
         manifest = {
             "application": "BlockTales Auto Studio",
             "database": "blocktales.db",

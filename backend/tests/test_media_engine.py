@@ -32,6 +32,17 @@ class MediaEngineTests(unittest.TestCase):
             with Image.open(output) as rendered:
                 self.assertEqual(rendered.size, (WIDTH, HEIGHT))
 
+    def test_character_idle_motion_changes_character_position(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            first = root / "frame_a.png"
+            second = root / "frame_b.png"
+            scene = {"beat": "HOOK", "visual": "A reveal.", "narration": "What happened?"}
+            create_scene_image("ROOK", scene, 0, first, motion_frame=0)
+            create_scene_image("ROOK", scene, 0, second, motion_frame=2)
+            with Image.open(first) as a, Image.open(second) as b:
+                self.assertIsNotNone(ImageChops.difference(a, b).getbbox())
+
     def test_thumbnail_is_1280_by_720_jpeg(self):
         from backend.media_engine import create_thumbnail
         with tempfile.TemporaryDirectory() as directory:

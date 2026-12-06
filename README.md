@@ -12,7 +12,7 @@ A local-first production workspace for creating Roblox-inspired YouTube Shorts. 
 - SQLite project library for ideas, scripts, scenes, batches, exports and upload history.
 - Hybrid story generation: optional OpenRouter model with an offline template fallback.
 - Five-beat story drafts with editable narration, scene direction and real-life verification warnings.
-- ROOK (BT-001) character reference library with safe pose/expression replacement, plus a built-in procedural stand-in with beat-specific idle, surprised, angry and happy poses.
+- ROOK (BT-001) character reference library with one-step reference-sheet import (front, side, back, idle and action crops), transparent-background extraction, safe pose/expression replacement, plus a built-in procedural stand-in with beat-specific idle, surprised, angry and happy poses.
 - Selectable Windows SAPI narrator with per-project voice, speaking-rate and volume settings; voice choices are used for both WAV previews and final MP4 renders.
 - Pillow-based vertical scene composition with looping four-keyframe ROOK idle motion, camera movement, one-click 1280×720 YouTube thumbnail generation, and FFmpeg H.264/AAC export.
 - Narration-aware scene timing and uniquely named export versions, so re-renders do not overwrite older files.

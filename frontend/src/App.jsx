@@ -117,7 +117,7 @@ export default function App() {
     setBusy("generate");
     try {
       const value = await api(`/api/projects/${selectedId}/generate`, {method:"POST"});
-      setScript(value); await refresh(); setNotice("Draft generated. Review and edit it before production.");
+      setScript(value); await refresh(); setNotice(`Draft generated with ${value.generation_mode==="openrouter"?"OpenRouter AI":"the offline story engine"}. Review and edit it before production.`);
     } catch (e) { setNotice(e.message); }
     finally { setBusy(""); }
   }

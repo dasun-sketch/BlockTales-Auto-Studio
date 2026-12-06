@@ -1,19 +1,46 @@
 # BlockTales production workflow
 
-## Implemented local MVP path
-1. Create a project in Story Studio.
-2. Generate a structured five-beat draft with the local template engine.
-3. Edit the narration and scene descriptions.
-4. Save the script and scene plan to SQLite.
-5. Generate narration with the Windows system speech engine (pyttsx3 / SAPI).
-6. Render a vertical 720×1280, 30 FPS MP4 using Pillow scene cards and FFmpeg.
-7. Review the export manually.
+## 1. Create and approve a story
+1. Create a project in Story Studio and choose fiction or real-life draft.
+2. Generate a five-beat story with the optional OpenRouter provider or local fallback.
+3. Edit the logline, hook, narration and scene visual directions.
+4. Save the script. Review every line and approve it for production.
+5. For real-life topics, independently verify sources, identities, dates, permissions and factual claims. The generator is not a fact-checker.
 
-## Important asset limitation
-The renderer currently draws a temporary geometric character stand-in. It is not the final ROOK model and does not claim to be a production-quality Roblox 2.5D character. Character Studio will need the approved ROOK pose/face artwork to replace this placeholder.
+## 2. Prepare the recurring character
+1. Open Character Studio.
+2. Upload approved ROOK (BT-001) front and expression/pose images.
+3. Keep the hair, hoodie, emblem, face and proportions consistent.
+4. The current renderer composites these images as scene foregrounds; it does not rig them into skeletal animation.
 
-## Real-life stories
-The local template is a structure helper, not a fact-checker. Real-life stories must be researched and every factual statement verified by the creator before publishing.
+## 3. Produce narration and video
+1. Generate the Windows SAPI narration WAV in Voice Studio.
+2. Listen to the file and correct awkward wording or pronunciation in the script.
+3. Render a project directly in Video Studio, or assign approved projects to a batch.
+4. Queue the batch. The local persistent worker renders one project at a time.
+5. Monitor the queue in Batch Manager. Pause holds remaining jobs after the current render; resume continues the queue. Failed jobs can be retried.
+6. Review the MP4 in a media player before publishing.
 
-## Publishing
-No upload occurs in this build. YouTube OAuth credentials, channel selection, privacy defaults, scheduling and a final approval confirmation must be implemented before publishing is enabled.
+## 4. Export profile
+- Vertical 720 × 1280
+- 30 FPS
+- H.264 video, AAC audio
+- Scene timing apportioned from narration length
+- Each render receives a unique filename so earlier exports are retained
+
+## 5. Publish with explicit approval
+1. Configure YouTube Data API v3 and a Google Desktop OAuth client.
+2. Upload the client JSON in Publishing and connect the channel.
+3. Select the exact export and check the title, description, tags and visibility.
+4. If scheduling, keep the upload private and choose the scheduled time.
+5. Tick the approval checkbox and type PUBLISH.
+6. Verify the uploaded video in YouTube Studio.
+
+Production approval does not approve publishing. The app never automatically publishes a public video.
+
+## Current technical boundaries
+- The visual renderer creates procedural block-world scene cards with a camera move. It is a lightweight 2.5D-style composition, not a full 3D Roblox scene renderer, a skeletal character rig, or gameplay capture.
+- Uploaded ROOK artwork is composited, not automatically animated.
+- Voice quality depends on the Windows SAPI voice installed on the computer.
+- OpenRouter is optional; free model availability and quotas are not guaranteed.
+- Rendering is local and sequential to protect modest hardware. Queue records persist in SQLite and interrupted running jobs are re-queued at the next backend startup.

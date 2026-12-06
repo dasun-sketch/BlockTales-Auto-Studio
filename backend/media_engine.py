@@ -47,16 +47,68 @@ def _draw_rook(draw: ImageDraw.ImageDraw, cx: int, ground: int):
 
 
 def create_scene_image(title: str, scene: dict, index: int, output: Path) -> None:
-    palettes = [(31, 34, 40), (42, 39, 42), (35, 42, 48), (45, 35, 39), (30, 39, 39)]
-    base = palettes[index % len(palettes)]
-    image = Image.new("RGB", (WIDTH, HEIGHT), base)
+    # Procedural block-world art keeps the renderer asset-light and friendly to
+    # integrated graphics. Uploaded ROOK art is composited as a foreground layer.
+    palettes = [
+        ((19, 34, 57), (76, 104, 130), (225, 135, 88)),
+        ((31, 29, 51), (100, 65, 83), (235, 113, 88)),
+        ((18, 43, 53), (69, 105, 108), (216, 176, 112)),
+        ((36, 31, 48), (97, 69, 91), (202, 110, 103)),
+        ((20, 38, 43), (75, 102, 93), (210, 181, 124)),
+    ]
+    top, horizon_color, accent = palettes[index % len(palettes)]
+    image = Image.new("RGB", (WIDTH, HEIGHT), top)
     draw = ImageDraw.Draw(image)
-    for y in range(0, HEIGHT, 80):
-        shade = tuple(max(0, c - 8) for c in base)
-        draw.line((0, y, WIDTH, y), fill=shade, width=1)
-    draw.rectangle((0, 0, WIDTH, 12), fill=(205, 55, 63))
-    draw.text((48, 52), "BLOCKTALES  /  EVERY BLOCK HAS A STORY", font=_font(17, True), fill=(205, 200, 190))
-    draw.text((48, 118), f"{index + 1:02d}  /  {scene.get('beat', 'SCENE')}", font=_font(23, True), fill=(221, 76, 82))
+
+    # Atmospheric vertical gradient.
+    for y in range(0, 900):
+        t = y / 900
+        color = tuple(int(top[i] * (1 - t) + horizon_color[i] * t) for i in range(3))
+        draw.line((0, y, WIDTH, y), fill=color)
+
+    # Soft sun and distant cloud banks.
+    draw.ellipse((500, 150, 620, 270), fill=tuple(min(255, c + 35) for c in accent))
+    cloud = tuple(min(255, c + 22) for c in horizon_color)
+    for x, y, scale in [(70, 250, 1), (430, 330, 0.8), (250, 175, 0.55)]:
+        w, h = int(115 * scale), int(24 * scale)
+        draw.rectangle((x, y, x + w, y + h), fill=cloud)
+        draw.rectangle((x + 20 * scale, y - 15 * scale, x + 78 * scale, y + h), fill=cloud)
+
+    # Layered voxel skyline with shaded side faces.
+    building_colors = [(43, 57, 75), (50, 59, 76), (57, 61, 73), (39, 56, 67)]
+    for n in range(9):
+        x = n * 92 - 25
+        h = 130 + ((n * 67 + index * 29) % 190)
+        y = 755 - h
+        w = 72
+        front = building_colors[n % len(building_colors)]
+        side = tuple(max(0, v - 17) for v in front)
+        roof = tuple(min(255, v + 17) for v in front)
+        draw.polygon([(x, y), (x + 16, y - 13), (x + w + 16, y - 13), (x + w, y)], fill=roof)
+        draw.polygon([(x + w, y), (x + w + 16, y - 13), (x + w + 16, 755), (x + w, 755)], fill=side)
+        draw.rectangle((x, y, x + w, 755), fill=front)
+        for wy in range(y + 24, 730, 38):
+            for wx in (x + 13, x + 42):
+                if wy < 755:
+                    draw.rectangle((wx, wy, wx + 12, wy + 17), fill=accent)
+
+    # Perspective floor and a raised block stage.
+    draw.polygon([(0, 755), (WIDTH, 755), (WIDTH, 930), (0, 930)], fill=(31, 39, 47))
+    for x in range(-500, 1300, 95):
+        draw.line((WIDTH // 2, 755, x, 930), fill=(67, 78, 83), width=2)
+    for y in (790, 835, 890):
+        draw.line((0, y, WIDTH, y), fill=(59, 70, 77), width=2)
+    draw.polygon([(120, 830), (360, 775), (600, 830), (360, 885)], fill=(68, 77, 83))
+    draw.polygon([(120, 830), (360, 885), (360, 920), (120, 865)], fill=(43, 51, 58))
+    draw.polygon([(360, 885), (600, 830), (600, 865), (360, 920)], fill=(34, 42, 49))
+    draw.line((120, 830, 360, 775, 600, 830), fill=accent, width=4)
+
+    # Foreground block props add depth cues without expensive 3D rendering.
+    for x, y, size in [(42, 720, 42), (625, 690, 55), (555, 820, 30)]:
+        draw.polygon([(x, y), (x + size // 2, y - 18), (x + size, y), (x + size // 2, y + 18)], fill=accent)
+        draw.polygon([(x, y), (x + size // 2, y + 18), (x + size // 2, y + 18 + size), (x, y + size)], fill=(66, 57, 57))
+        draw.polygon([(x + size // 2, y + 18), (x + size, y), (x + size, y + size - 18), (x + size // 2, y + size + 18)], fill=(48, 48, 55))
+
     character_dir = ROOT_DIR / "assets" / "characters" / "rook"
     beat = str(scene.get("beat", "")).upper()
     preferred_slot = {"HOOK": "surprised", "CONFLICT": "angry", "TURN": "surprised",
@@ -66,22 +118,28 @@ def create_scene_image(title: str, scene: dict, index: int, output: Path) -> Non
     if rook_candidates:
         try:
             rook = Image.open(rook_candidates[0]).convert("RGBA")
-            rook.thumbnail((330, 480))
-            image.paste(rook, ((WIDTH - rook.width) // 2, 380), rook)
+            rook.thumbnail((330, 500))
+            image.paste(rook, ((WIDTH - rook.width) // 2, 300), rook)
             rook_used = True
         except Exception:
             rook_used = False
     if not rook_used:
-        _draw_rook(draw, WIDTH // 2, 790)
-    draw.rectangle((0, 900, WIDTH, HEIGHT), fill=(18, 19, 21))
-    draw.text((48, 938), title[:46], font=_font(24, True), fill=(240, 237, 229))
-    visual = "\n".join(textwrap.wrap(scene.get("visual", ""), width=54))
-    draw.multiline_text((48, 970), visual, font=_font(15), fill=(164, 160, 153), spacing=5)
-    text = "\n".join(textwrap.wrap(scene.get("narration", ""), width=42))
-    draw.multiline_text((48, 1035), text, font=_font(23), fill=(226, 224, 218), spacing=10)
+        _draw_rook(draw, WIDTH // 2, 825)
+
+    # Editorial lower-third panel with a clear information hierarchy.
+    draw.rectangle((0, 940, WIDTH, HEIGHT), fill=(15, 18, 22))
+    draw.rectangle((0, 940, WIDTH, 948), fill=accent)
+    draw.text((42, 974), "BLOCKTALES  /  EVERY BLOCK HAS A STORY", font=_font(15, True), fill=(175, 181, 185))
+    draw.text((42, 1012), f"{index + 1:02d}  /  {beat or 'SCENE'}", font=_font(20, True), fill=accent)
+    visual_lines = textwrap.wrap(str(scene.get("visual", "")), width=76)[:2]
+    if visual_lines:
+        draw.multiline_text((42, 1043), "\n".join(visual_lines), font=_font(13), fill=(143, 151, 158), spacing=3)
+    narration = str(scene.get("narration", "")).strip()
+    narration_lines = textwrap.wrap(narration, width=43)[:4]
+    draw.multiline_text((42, 1090), "\n".join(narration_lines), font=_font(22, True), fill=(244, 241, 234), spacing=9)
     if not rook_used:
-        draw.text((48, 1205), "GEOMETRIC ROOK PLACEHOLDER — UPLOAD APPROVED ART", font=_font(11), fill=(150, 145, 140))
-    image.save(output, quality=90)
+        draw.text((42, 1238), "PLACEHOLDER CHARACTER  ·  UPLOAD APPROVED ROOK ART", font=_font(10), fill=(128, 132, 137))
+    image.save(output, quality=92)
 
 
 def find_ffmpeg() -> str | None:

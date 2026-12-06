@@ -11,7 +11,7 @@
 1. Open Character Studio.
 2. Upload approved ROOK (BT-001) front and expression/pose images.
 3. Keep the hair, hoodie, emblem, face and proportions consistent.
-4. The current renderer composites these images as scene foregrounds; it does not rig them into skeletal animation.
+4. The current renderer composites these images as scene foregrounds; it does not rig them into skeletal animation. The procedural stand-in receives a subtle four-frame looping idle sway while the camera moves.
 
 ## 3. Produce narration and video
 1. Generate the Windows SAPI narration WAV in Voice Studio.
@@ -40,7 +40,7 @@
 Production approval does not approve publishing. The app never automatically publishes a public video.
 
 ## Current technical boundaries
-- The visual renderer creates procedural block-world scene cards with a camera move. It is a lightweight 2.5D-style composition, not a full 3D Roblox scene renderer, a skeletal character rig, or gameplay capture.
+- The visual renderer creates procedural block-world scene cards with camera movement and a subtle looping four-keyframe idle sway for the procedural ROOK stand-in. It is a lightweight 2.5D-style composition, not a full 3D Roblox scene renderer, a skeletal character rig, or gameplay capture.
 - Uploaded ROOK artwork is composited, not automatically animated.
 - Voice quality depends on the Windows SAPI voice installed on the computer.
 - OpenRouter is optional; free model availability and quotas are not guaranteed.

@@ -1,6 +1,8 @@
 # Changelog
 
 ## 0.7.0
+- Added story-based YouTube metadata drafts with editable title, description and tags.
+- Added real-life story verification reminder to generated metadata.
 - Added one-click 1280×720 YouTube thumbnail generation from saved project title and story hook.
 - Added a thumbnail preview and download in Video Studio.
 - Added backend coverage for thumbnail dimensions and JPEG output.

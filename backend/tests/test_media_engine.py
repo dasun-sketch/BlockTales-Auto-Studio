@@ -32,6 +32,16 @@ class MediaEngineTests(unittest.TestCase):
             with Image.open(output) as rendered:
                 self.assertEqual(rendered.size, (WIDTH, HEIGHT))
 
+    def test_thumbnail_is_1280_by_720_jpeg(self):
+        from backend.media_engine import create_thumbnail
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "thumbnail.jpg"
+            create_thumbnail("The Secret Door", {"hook": "Nobody saw this coming", "thumbnail_pose": "surprised"}, output)
+            self.assertTrue(output.is_file())
+            with Image.open(output) as rendered:
+                self.assertEqual(rendered.size, (1280, 720))
+                self.assertEqual(rendered.format, "JPEG")
+
 
 if __name__ == "__main__":
     unittest.main()

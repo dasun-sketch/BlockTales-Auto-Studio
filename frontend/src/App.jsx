@@ -135,12 +135,12 @@ export default function App() {
     finally { setBusy(""); }
   }
 
-  async function runAction(kind) {
+  async function runAction(kind, options = {}) {
     if (!selectedId) return setNotice("Create or select a project first.");
     setBusy(kind);
     try {
       if (kind === "voice") {
-        const result = await api(`/api/projects/${selectedId}/voice`, {method:"POST"});
+        const result = await api(`/api/projects/${selectedId}/voice`, {method:"POST",body:JSON.stringify(options)});
         setNotice(`Narration generated: ${result.file_name} · ${result.voice}`); return result;
       } else if (kind === "render") {
         if (script && !(await saveScript())) return null;
@@ -241,7 +241,7 @@ export default function App() {
         {section==="Story Studio"&&<StoryStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} selectedProject={selectedProject} script={script} setScript={setScript} onGenerate={generateScript} onSave={saveScript} onDelete={deleteProject} onApprove={()=>approveProject(selectedId)} busy={busy}/>}
         {section==="Character Studio"&&<CharacterStudio onNotice={setNotice}/>}
         {section==="Scene Studio"&&<SceneStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} script={script} updateScene={updateScene} onSave={saveScript} busy={busy}/>}
-        {section==="Voice Studio"&&<VoiceStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} script={script} onVoice={()=>runAction("voice")} busy={busy}/>}
+        {section==="Voice Studio"&&<VoiceStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} script={script} onVoice={settings=>runAction("voice",settings)} busy={busy}/>}
         {section==="Video Studio"&&<VideoStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} exportsList={exportsList} onRender={()=>runAction("render")} busy={busy} capabilities={capabilities}/>}
         {section==="Batch Manager"&&<BatchManager batches={batches} projects={projects} queue={queue} onCreate={()=>setModal("batch")} onAssign={assignProject} onRun={runBatch} onPause={id=>controlBatch(id,"pause")} onResume={id=>controlBatch(id,"resume")} onRetry={retryJob} busy={busy}/>}
         {section==="Publishing"&&<Publishing exportsList={exportsList}/>}
@@ -316,9 +316,48 @@ function CharacterStudio({onNotice}){
 function SceneStudio({projects,selectedId,setSelectedId,script,updateScene,onSave,busy}){return <Panel title="Scene planner" subtitle="Edit the visual direction and narration beat for each scene."><ProjectPicker projects={projects} selectedId={selectedId} setSelectedId={setSelectedId}/>{!script?<Empty title="No scene plan available" desc="Choose a project and generate its story in Story Studio first."/>:<><div className="scene-grid">{script.scenes?.map((scene,i)=><div className="scene-card" key={i}><div className="scene-card-top"><span>SCENE {String(i+1).padStart(2,"0")}</span><b>{scene.beat}</b><span>{scene.duration||5}s</span></div><label className="field-label">NARRATION<textarea rows="3" value={scene.narration||""} onChange={e=>updateScene(i,"narration",e.target.value)}/></label><label className="field-label">VISUAL DIRECTION<textarea rows="3" value={scene.visual||""} onChange={e=>updateScene(i,"visual",e.target.value)}/></label></div>)}</div><button className="primary-button" onClick={onSave} disabled={!!busy}><Save size={15}/> Save scene plan</button></>}</Panel>}
 function VoiceStudio({projects,selectedId,setSelectedId,script,onVoice,busy}){
   const [audioFile,setAudioFile]=useState("");
-  useEffect(()=>{setAudioFile("");},[selectedId]);
-  async function generate(){const result=await onVoice();if(result?.file_name)setAudioFile(result.file_name);}
-  return <div className="content-grid"><Panel title="Narration studio" subtitle="Offline speech synthesis using the Windows system voice."><ProjectPicker projects={projects} selectedId={selectedId} setSelectedId={setSelectedId}/><div className="voice-card"><div className="voice-icon"><Mic2 size={23}/></div><div><strong>Windows SAPI · System default</strong><span>English voice availability depends on Windows speech settings.</span></div></div><div className="voice-preview">{script?.narration||"Generate a story draft to preview its narration text here."}</div><button className="primary-button" onClick={generate} disabled={!script?.narration||!!busy}><Mic2 size={15}/>{busy==="voice"?"Generating voice…":"Generate narration WAV"}</button>{audioFile&&<div className="audio-ready"><Check size={15}/><span>{audioFile}</span><a href={API+`/api/audio/${audioFile}`} download>Download WAV <Download size={13}/></a></div>}<p className="muted small">Voice output is saved locally under exports/audio. The final video renderer generates its own narration file from the saved script.</p></Panel><Panel title="Before recording" subtitle="Quick narration checklist."><div className="pipeline">{["Proofread names and pronunciation","Keep sentences short and conversational","Check the pacing by listening to the WAV","For real events, verify facts before recording"].map((x,i)=><div className="pipeline-step" key={x}><div className="step-number">{i+1}</div><div><strong>{x}</strong></div></div>)}</div></Panel></div>;
+  const [voiceOptions,setVoiceOptions]=useState({voices:[],default_voice_id:""});
+  const [voiceId,setVoiceId]=useState("");
+  const [rate,setRate]=useState(172);
+  const [volume,setVolume]=useState(0.95);
+  const [loadingVoices,setLoadingVoices]=useState(true);
+  useEffect(()=>{
+    let active=true;
+    api("/api/voice/voices").then(result=>{
+      if(!active)return;
+      setVoiceOptions(result);
+      setVoiceId(current=>current||result.default_voice_id||"");
+    }).catch(()=>{}).finally(()=>{if(active)setLoadingVoices(false);});
+    return()=>{active=false;};
+  },[]);
+  useEffect(()=>{
+    setAudioFile("");
+    setVoiceId(script?.voice_id||voiceOptions.default_voice_id||"");
+    setRate(script?.voice_rate??172);
+    setVolume(script?.voice_volume??0.95);
+  },[selectedId,script?.voice_id,script?.voice_rate,script?.voice_volume,voiceOptions.default_voice_id]);
+  async function generate(){
+    const result=await onVoice({voice_id:voiceId,rate:Number(rate),volume:Number(volume)});
+    if(result?.file_name)setAudioFile(result.file_name);
+  }
+  const selectedVoice=voiceOptions.voices.find(voice=>voice.id===voiceId);
+  return <div className="content-grid">
+    <Panel title="Narration studio" subtitle="Choose a Windows speech voice and tune its delivery. Settings are saved with this project and used for final video renders.">
+      <ProjectPicker projects={projects} selectedId={selectedId} setSelectedId={setSelectedId}/>
+      <div className="voice-card"><div className="voice-icon"><Mic2 size={23}/></div><div><strong>{selectedVoice?.name||"Windows SAPI · System default"}</strong><span>{selectedVoice?(`${selectedVoice.gender} voice · Windows installed voice`):"The default Windows voice will be used if no specific voice is selected."}</span></div></div>
+      <label className="field-label">NARRATOR VOICE<select value={voiceId} onChange={e=>setVoiceId(e.target.value)} disabled={!selectedId||loadingVoices}><option value="">Windows default voice</option>{voiceOptions.voices.map(voice=><option key={voice.id} value={voice.id}>{voice.name}{voice.gender&&voice.gender!=="unknown"?` · ${voice.gender}`:""}</option>)}</select></label>
+      <div className="voice-tuning">
+        <label className="field-label">SPEAKING RATE <strong>{rate} words/minute (approx.)</strong><input type="range" min="120" max="220" step="2" value={rate} onChange={e=>setRate(Number(e.target.value))} disabled={!selectedId}/></label>
+        <label className="field-label">VOICE VOLUME <strong>{Math.round(volume*100)}%</strong><input type="range" min="0" max="1" step="0.05" value={volume} onChange={e=>setVolume(Number(e.target.value))} disabled={!selectedId}/></label>
+      </div>
+      <div className="voice-preview">{script?.narration||"Generate a story draft to preview its narration text here."}</div>
+      <button className="primary-button" onClick={generate} disabled={!script?.narration||!!busy||loadingVoices}><Mic2 size={15}/>{busy==="voice"?"Generating voice…":"Generate narration WAV"}</button>
+      {audioFile&&<div className="audio-ready"><Check size={15}/><span>{audioFile}</span><a href={API+`/api/audio/${audioFile}`} download>Download WAV <Download size={13}/></a></div>}
+      {audioFile&&<audio className="voice-audio-player" controls preload="metadata" src={API+`/api/audio/${audioFile}`}/>}
+      {!loadingVoices&&!voiceOptions.voices.length&&<p className="muted small">No Windows SAPI voices were returned. Check Windows Settings → Time & language → Speech.</p>}
+    </Panel>
+    <Panel title="Before recording" subtitle="Quick narration checklist."><div className="pipeline">{["Proofread names and pronunciation","Keep sentences short and conversational","Listen to the generated WAV before rendering","For real events, verify facts before recording"].map((x,i)=><div className="pipeline-step" key={x}><div className="step-number">{i+1}</div><div><strong>{x}</strong></div></div>)}</div></Panel>
+  </div>;
 }
 function VideoStudio({projects,selectedId,setSelectedId,exportsList,onRender,busy,capabilities}){
   const [previewId,setPreviewId]=useState("");

@@ -2,6 +2,10 @@ from __future__ import annotations
 
 import json
 import io
+import os
+import sqlite3
+import tempfile
+import zipfile
 from datetime import datetime
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -10,10 +14,11 @@ from typing import Literal
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 
-from backend.database import ROOT_DIR, get_connection, init_db, row_to_dict
+from backend.database import ROOT_DIR, DB_PATH, get_connection, init_db, row_to_dict
 from backend.ai_provider import generate_with_openrouter, is_configured as openrouter_configured
 from backend.media_engine import EXPORT_DIR, find_ffmpeg, render_short, synthesize_voice
 from backend.story_engine import build_story, validate_story
@@ -551,6 +556,44 @@ def publish_approved_video(payload: YouTubeUploadRequest):
              1 if result["scheduled"] else 0),
         )
     return {"status": "uploaded", **result}
+
+
+@app.get("/api/backup")
+def download_backup():
+    """Create a portable backup without copying OAuth tokens or API keys."""
+    temporary = tempfile.NamedTemporaryFile(prefix="blocktales_backup_", suffix=".zip", delete=False)
+    archive_path = Path(temporary.name)
+    temporary.close()
+    snapshot_path = archive_path.with_suffix(".sqlite")
+    try:
+        with sqlite3.connect(DB_PATH) as source, sqlite3.connect(snapshot_path) as destination:
+            source.backup(destination)
+        manifest = {
+            "application": "BlockTales Auto Studio",
+            "database": "blocktales.db",
+            "included": ["SQLite project database", "exports/", "assets/"],
+            "excluded": ["OAuth tokens", "OAuth client secrets", ".env", "API keys"],
+            "note": "Reconnect external services after restoring this backup.",
+        }
+        with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=1) as archive:
+            archive.write(snapshot_path, "data/blocktales.db")
+            archive.writestr("BACKUP_MANIFEST.json", json.dumps(manifest, indent=2))
+            for folder in (ROOT_DIR / "exports", ROOT_DIR / "assets"):
+                if folder.is_dir():
+                    for file_path in folder.rglob("*"):
+                        if file_path.is_file():
+                            archive.write(file_path, file_path.relative_to(ROOT_DIR).as_posix())
+        return FileResponse(
+            archive_path,
+            media_type="application/zip",
+            filename=f"blocktales_backup_{datetime.now().strftime('%Y%m%d_%H%M%S')}.zip",
+            background=BackgroundTask(lambda: archive_path.unlink(missing_ok=True)),
+        )
+    except Exception:
+        archive_path.unlink(missing_ok=True)
+        raise
+    finally:
+        snapshot_path.unlink(missing_ok=True)
 
 
 @app.get("/api/settings")

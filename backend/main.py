@@ -194,8 +194,9 @@ def delete_project(project_id: int):
                 path.unlink()
         except OSError:
             pass
-    audio_path = ROOT_DIR / "exports" / "audio" / f"blocktales_{project_id}.wav"
-    audio_path.unlink(missing_ok=True)
+    audio_dir = ROOT_DIR / "exports" / "audio"
+    for audio_path in audio_dir.glob(f"blocktales_{project_id}*.wav"):
+        audio_path.unlink(missing_ok=True)
     shutil.rmtree(ROOT_DIR / "data" / "render_work" / f"project_{project_id}", ignore_errors=True)
 
 
@@ -267,7 +268,8 @@ def generate_voice(project_id: int, payload: VoiceRequest = VoiceRequest()):
         )
     audio_dir = ROOT_DIR / "exports" / "audio"
     audio_dir.mkdir(parents=True, exist_ok=True)
-    audio_path = audio_dir / f"blocktales_{project_id}.wav"
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    audio_path = audio_dir / f"blocktales_{project_id}_{stamp}.wav"
     try:
         result = synthesize_voice(script["narration"], audio_path, payload.voice_id, payload.rate, payload.volume)
     except Exception as exc:

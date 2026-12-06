@@ -251,3 +251,15 @@ h1,h2,h3,p{margin-top:0}
 
 .queue-progress{height:4px;max-width:300px;background:#303133;border-radius:9px;overflow:hidden;margin-top:3px}
 .queue-progress i{display:block;height:100%;background:#c65a60;border-radius:9px;transition:width .3s ease}
+
+.export-review{display:grid;grid-template-columns:minmax(180px,280px) minmax(0,1fr);gap:18px;align-items:center}
+.export-player-wrap{width:100%;max-width:280px;aspect-ratio:9/16;background:#08090a;border:1px solid #3b3c3e;border-radius:7px;overflow:hidden}
+.export-player{width:100%;height:100%;object-fit:contain;background:#08090a}
+.export-review-info{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.export-review-info>div{display:grid;gap:6px;min-width:0}
+.export-review-info strong{font-size:13px;color:#eee}
+.export-review-info span,.export-review-info small{font-size:10px;color:#858587;overflow-wrap:anywhere}
+.export-review-info .primary-button{display:inline-flex;align-items:center;gap:7px;text-decoration:none}
+.export-select{font:inherit;color:inherit;cursor:pointer;text-align:left;background:transparent}
+.export-select:hover,.export-select.active{background:#252426}
+@media(max-width:650px){.export-review{grid-template-columns:1fr}.export-player-wrap{margin:auto;max-height:520px}}

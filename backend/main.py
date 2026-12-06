@@ -78,6 +78,7 @@ class YouTubeUploadRequest(BaseModel):
     description: str = Field(default="", max_length=5000)
     tags: list[str] = Field(default_factory=list, max_length=30)
     privacy_status: Literal["private", "unlisted", "public"] = "private"
+    made_for_kids: bool
     publish_at: datetime | None = None
     approved: bool = False
     confirmation: str = ""
@@ -573,7 +574,8 @@ def publish_approved_video(payload: YouTubeUploadRequest):
         raise HTTPException(status_code=400, detail="Export path is outside the studio exports folder.")
     try:
         result = youtube_upload(video_path, payload.title.strip(), payload.description,
-                                payload.tags, payload.privacy_status, payload.publish_at)
+                                payload.tags, payload.privacy_status, payload.publish_at,
+                                payload.made_for_kids)
     except Exception as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     with get_connection() as db:

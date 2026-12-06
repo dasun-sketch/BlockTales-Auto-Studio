@@ -367,6 +367,16 @@ function VoiceStudio({projects,selectedId,setSelectedId,script,setScript,onVoice
 }
 function VideoStudio({projects,selectedId,setSelectedId,exportsList,onRender,busy,capabilities}){
   const [previewId,setPreviewId]=useState("");
+  const [thumbnail,setThumbnail]=useState(null);
+  const [thumbnailBusy,setThumbnailBusy]=useState(false);
+  const [thumbnailError,setThumbnailError]=useState("");
+  async function makeThumbnail(){
+    if(!selectedId)return;
+    setThumbnailBusy(true);setThumbnailError("");
+    try{const result=await api(`/api/projects/${selectedId}/thumbnail`,{method:"POST"});setThumbnail(result);}
+    catch(error){setThumbnailError(error.message);}
+    finally{setThumbnailBusy(false);}
+  }
   useEffect(()=>{
     if(!previewId&&exportsList[0])setPreviewId(String(exportsList[0].id));
     else if(previewId&&!exportsList.some(item=>String(item.id)===previewId))setPreviewId(exportsList[0]?String(exportsList[0].id):"");
@@ -378,6 +388,7 @@ function VideoStudio({projects,selectedId,setSelectedId,exportsList,onRender,bus
       <div className="render-specs"><div><span>FRAME</span><b>720 × 1280</b></div><div><span>FRAME RATE</span><b>30 FPS</b></div><div><span>VIDEO</span><b>H.264</b></div><div><span>AUDIO</span><b>AAC</b></div></div>
       <div className="render-warning"><AlertTriangle size={16}/><span>Current output uses procedural block-world scenes, camera movement and optional uploaded ROOK pose overlays. It is not a fully rigged 3D character animation or captured Roblox gameplay.</span></div>
       <button className="primary-button" onClick={onRender} disabled={!selectedId||!!busy||!capabilities?.ffmpeg}><Clapperboard size={15}/>{busy==="render"?"Rendering…":"Render selected project"}</button>
+      <div className="thumbnail-tools"><button className="secondary-button" onClick={makeThumbnail} disabled={!selectedId||thumbnailBusy}><WandSparkles size={14}/>{thumbnailBusy?"Creating thumbnail…":"Create YouTube thumbnail"}</button>{thumbnailError&&<p className="muted small">{thumbnailError}</p>}{thumbnail&&<div className="thumbnail-preview"><img src={API+thumbnail.download_url} alt="Generated BlockTales YouTube thumbnail"/><a className="download-link" href={API+thumbnail.download_url} download={thumbnail.file_name}><Download size={14}/> Download 1280 × 720 thumbnail</a></div>}</div>
       {!capabilities?.ffmpeg&&<p className="muted small">FFmpeg is not currently detected. Install it and add ffmpeg.exe to PATH.</p>}
     </Panel>
     <Panel title="Export review" subtitle="Preview your finished Short in the studio before downloading or publishing.">

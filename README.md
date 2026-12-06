@@ -88,7 +88,7 @@ Open the .env file in the repository root and set your own OPENROUTER_API_KEY. O
 3. Configure the OAuth consent screen. If the app is in Testing mode, add your Google account as a test user.
 4. Create an OAuth Client ID with application type **Desktop app**, then download its JSON file.
 5. In BlockTales Studio → Publishing, upload that JSON and click **Connect YouTube**.
-6. Select an export, review its metadata and visibility, tick the approval checkbox, and type **PUBLISH** before uploading.
+6. Select an export, review its metadata and visibility, explicitly declare whether the video is made for kids, tick the approval checkbox, and type **PUBLISH** before uploading.
 
 OAuth client secrets are stored under the ignored secrets/ folder and the token is stored under ignored data/. Do not share these files or commit them.
 

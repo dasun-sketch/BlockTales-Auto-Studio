@@ -426,7 +426,9 @@ def pause_batch(batch_id: int):
     try:
         return pause_batch_jobs(batch_id)
     except ValueError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        message = str(exc)
+        status = 404 if message == "Batch not found." else 409
+        raise HTTPException(status_code=status, detail=message) from exc
 
 
 @app.post("/api/batches/{batch_id}/resume")
@@ -434,7 +436,9 @@ def resume_batch(batch_id: int):
     try:
         return resume_batch_jobs(batch_id)
     except ValueError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        message = str(exc)
+        status = 404 if message == "Batch not found." else 409
+        raise HTTPException(status_code=status, detail=message) from exc
 
 
 @app.post("/api/queue/jobs/{job_id}/retry")

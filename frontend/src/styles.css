@@ -222,3 +222,19 @@ h1,h2,h3,p{margin-top:0}
 .approval-box .approval-check{display:flex;align-items:flex-start;gap:8px;font:11px 'Segoe UI',Arial,sans-serif;letter-spacing:0;color:#d6c9c8;line-height:1.5}
 .approval-box .approval-check input{width:auto;margin-top:2px;accent-color:#d34b51}
 @media(max-width:650px){.publish-fields{grid-template-columns:1fr}}
+
+/* Persistent production queue */
+.batch-workspace{display:grid;gap:14px}
+.queue-list{display:grid}
+.queue-row{display:flex;align-items:center;gap:11px;padding:13px 0;border-top:1px solid #303133;min-width:0}
+.queue-state{width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:6px;background:#292a2c;color:#aaa}
+.queue-state.running{background:#302a20;color:#d6ad68}
+.queue-state.completed{background:#203027;color:#8eb99a}
+.queue-state.failed{background:#352326;color:#df8589}
+.queue-copy{display:grid;gap:4px;min-width:0;flex:1}
+.queue-copy strong{font-size:11px;color:#e8e6e1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.queue-copy span,.queue-copy small{font-size:9px;color:#858587;line-height:1.5}
+.queue-copy small{color:#d28a8e;overflow-wrap:anywhere}
+.queue-status{font:9px Consolas;text-transform:uppercase;color:#999;white-space:nowrap}
+.queue-status.running{color:#d6ad68}.queue-status.completed{color:#8eb99a}.queue-status.failed{color:#df8589}
+@media(max-width:650px){.queue-row{flex-wrap:wrap}.queue-copy{min-width:calc(100% - 50px)}.queue-status{margin-left:43px}}

@@ -18,6 +18,10 @@ from backend.ai_provider import generate_with_openrouter, is_configured as openr
 from backend.media_engine import EXPORT_DIR, find_ffmpeg, render_short, synthesize_voice
 from backend.story_engine import build_story, validate_story
 from backend.youtube_service import credentials_status, connect_youtube, save_client_secret, upload_video as youtube_upload
+from backend.queue_worker import (
+    enqueue_batch_jobs, pause_batch_jobs, resume_batch_jobs, retry_render_job,
+    queue_snapshot, start_worker, stop_worker,
+)
 
 load_dotenv(ROOT_DIR / ".env")
 
@@ -25,7 +29,11 @@ load_dotenv(ROOT_DIR / ".env")
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
-    yield
+    start_worker()
+    try:
+        yield
+    finally:
+        stop_worker()
 
 
 app = FastAPI(title="BlockTales Auto Studio API", version="0.2.0",
@@ -368,6 +376,47 @@ def run_batch(batch_id: int):
         db.execute("UPDATE batches SET status=? WHERE id=?", (final_status, batch_id))
     return {"batch_id": batch_id, "status": final_status, "rendered": rendered_count,
             "not_rendered": skipped_or_failed, "results": results}
+
+
+@app.get("/api/queue")
+def get_render_queue():
+    return queue_snapshot()
+
+
+@app.post("/api/batches/{batch_id}/enqueue")
+def enqueue_batch(batch_id: int):
+    try:
+        return enqueue_batch_jobs(batch_id)
+    except ValueError as exc:
+        message = str(exc)
+        status = 404 if message == "Batch not found." else 409
+        raise HTTPException(status_code=status, detail=message) from exc
+
+
+@app.post("/api/batches/{batch_id}/pause")
+def pause_batch(batch_id: int):
+    try:
+        return pause_batch_jobs(batch_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/batches/{batch_id}/resume")
+def resume_batch(batch_id: int):
+    try:
+        return resume_batch_jobs(batch_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/queue/jobs/{job_id}/retry")
+def retry_job(job_id: int):
+    try:
+        return retry_render_job(job_id)
+    except ValueError as exc:
+        message = str(exc)
+        status = 404 if message == "Render job not found." else 409
+        raise HTTPException(status_code=status, detail=message) from exc
 
 
 @app.get("/api/characters/rook/assets")

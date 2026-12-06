@@ -61,6 +61,7 @@ def _process_job(job: dict[str, Any]) -> None:
             raise RuntimeError("Script validation failed: " + "; ".join(issues))
         rendered = render_short(
             project["id"], project["title"], script["scenes"], script["narration"],
+            script.get("voice_id", ""), script.get("voice_rate", 172), script.get("voice_volume", 0.95),
             progress_callback=lambda value: _update_progress(job["id"], value),
         )
         db.execute(

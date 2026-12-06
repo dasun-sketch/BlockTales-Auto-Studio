@@ -148,20 +148,64 @@ def find_ffmpeg() -> str | None:
     return shutil.which("ffmpeg")
 
 
-def synthesize_voice(text: str, output: Path) -> dict:
+def list_voice_options() -> dict:
     try:
         import pyttsx3
     except ImportError as exc:
         raise RuntimeError("Offline voice requires pyttsx3. Install requirements.txt and restart the backend.") from exc
     engine = pyttsx3.init()
-    engine.setProperty("rate", 172)
-    engine.setProperty("volume", 0.95)
-    engine.save_to_file(text, str(output))
-    engine.runAndWait()
-    engine.stop()
+    try:
+        available = engine.getProperty("voices") or []
+        voices = []
+        for voice in available:
+            languages = []
+            for language in getattr(voice, "languages", []) or []:
+                if isinstance(language, bytes):
+                    language = language.decode("utf-8", errors="ignore")
+                languages.append(str(language).strip("\\x00"))
+            gender = str(getattr(voice, "gender", "") or "unknown").lower()
+            voices.append({
+                "id": str(voice.id),
+                "name": str(getattr(voice, "name", voice.id)),
+                "gender": gender,
+                "languages": languages,
+            })
+        preferred = next(
+            (voice for voice in voices if voice["gender"] == "male" or "male" in voice["name"].lower()),
+            voices[0] if voices else None,
+        )
+        return {"voices": voices, "default_voice_id": preferred["id"] if preferred else ""}
+    finally:
+        engine.stop()
+
+
+def synthesize_voice(
+    text: str,
+    output: Path,
+    voice_id: str = "",
+    rate: int = 172,
+    volume: float = 0.95,
+) -> dict:
+    try:
+        import pyttsx3
+    except ImportError as exc:
+        raise RuntimeError("Offline voice requires pyttsx3. Install requirements.txt and restart the backend.") from exc
+    engine = pyttsx3.init()
+    try:
+        available = engine.getProperty("voices") or []
+        if voice_id:
+            if not any(str(voice.id) == voice_id for voice in available):
+                raise RuntimeError("The selected Windows speech voice is no longer available. Choose another voice.")
+            engine.setProperty("voice", voice_id)
+        engine.setProperty("rate", max(120, min(220, int(rate))))
+        engine.setProperty("volume", max(0.0, min(1.0, float(volume))))
+        engine.save_to_file(text, str(output))
+        engine.runAndWait()
+    finally:
+        engine.stop()
     if not output.exists() or output.stat().st_size < 1000:
         raise RuntimeError("Windows speech engine did not create an audio file.")
-    return {"audio_path": str(output), "voice": "Windows SAPI (system default)"}
+    return {"audio_path": str(output), "voice": voice_id or "Windows SAPI (system default)"}
 
 
 def render_short(
@@ -169,6 +213,9 @@ def render_short(
     title: str,
     scenes: list[dict],
     narration: str,
+    voice_id: str = "",
+    voice_rate: int = 172,
+    voice_volume: float = 0.95,
     progress_callback: Callable[[int], None] | None = None,
 ) -> dict:
     ffmpeg = find_ffmpeg()
@@ -192,7 +239,7 @@ def render_short(
     work.mkdir(parents=True, exist_ok=True)
     audio = work / "narration.wav"
     report(5)
-    synthesize_voice(narration, audio)
+    voice_result = synthesize_voice(narration, audio, voice_id, voice_rate, voice_volume)
     with wave.open(str(audio), "rb") as wav:
         audio_duration = wav.getnframes() / float(wav.getframerate() or 1)
     if audio_duration <= 0:
@@ -266,6 +313,6 @@ def render_short(
         "file_name": output.name,
         "size_bytes": output.stat().st_size,
         "width": WIDTH, "height": HEIGHT, "fps": 30,
-        "voice": "Windows SAPI",
+        "voice": voice_result["voice"],
         "duration_seconds": round(audio_duration, 2),
     }

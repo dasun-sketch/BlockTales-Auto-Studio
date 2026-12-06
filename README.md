@@ -11,6 +11,7 @@ A local-first production workspace for creating Roblox-inspired YouTube Shorts. 
 - React + Vite creator interface and FastAPI local API.
 - SQLite project library for ideas, scripts, scenes, batches, exports and upload history.
 - Hybrid story generation: optional OpenRouter model with an offline template fallback.
+- **First-person ROOK narration by default:** every story is told directly by ROOK using an "I / me / my" voice, like a personal Roblox story Short. Online drafts that drift into detached third-person narration are rejected in favour of the local first-person fallback.
 - Five-beat story drafts with editable narration, scene direction and real-life verification warnings.
 - ROOK (BT-001) character reference library with one-step reference-sheet import (front, side, back, idle and action crops), transparent-background extraction, safe pose/expression replacement, plus a built-in procedural stand-in with beat-specific idle, surprised, angry and happy poses.
 - Selectable Windows SAPI narrator with per-project voice, speaking-rate and volume settings; voice choices are used for both WAV previews and final MP4 renders.
@@ -32,7 +33,7 @@ This is a functioning creator studio, not a cloud rendering farm. It is optimize
 - **2.5D maturity:** current renderer composes scene cards and uses camera movement. It is not a fully rigged 3D/2.5D character animation system, and it does not create authentic Roblox gameplay footage.
 - **ROOK artwork:** uploaded images are used as reference/pose images. They are not automatically rigged. Supply approved ROOK artwork to avoid the geometric placeholder.
 - **Voice quality:** narration uses the Windows-installed SAPI voice. A natural studio-quality voice requires a separately selected voice provider or licensed voice asset.
-- **Real-life stories:** generated drafts are not fact-checked. Verify sources, identities, dates, permissions and claims before publication.
+- **Real-life stories:** generated drafts are not fact-checked. ROOK narrates as a storyteller and must not imply he witnessed a real event; verify sources, identities, dates, permissions and claims before publication.
 - **Online AI:** OpenRouter requires your own API key. Model availability and free quotas are controlled by the provider and are not guaranteed.
 - **YouTube:** requires a Google Cloud project, YouTube Data API v3 and a Desktop OAuth client JSON. Google API quota and consent-screen policies apply.
 - **Queue operation:** queued jobs persist in SQLite and resume after a normal backend restart. The current render is allowed to finish when a batch is paused. Closing Windows or forcibly terminating FFmpeg can interrupt the active job; it is recovered and retried on the next backend start.
@@ -67,7 +68,7 @@ The studio opens at http://127.0.0.1:5173. API documentation is at http://127.0.
 ## First production workflow
 
 1. Create a project and describe the story concept.
-2. Generate a story draft. Edit the hook, narration and scene visual directions.
+2. Generate a story draft. ROOK tells the story in first person throughout; edit the hook, narration and scene visual directions.
 3. Save and approve the script for production.
 4. Upload ROOK reference images in Character Studio.
 5. Generate a narration WAV and listen to it.
@@ -80,7 +81,7 @@ See [Production workflow](docs/PRODUCTION_WORKFLOW.md) for the full checklist.
 
 ## Optional online story AI
 
-Open the .env file in the repository root and set your own OPENROUTER_API_KEY. OPENROUTER_MODEL defaults to openrouter/free. Leave the key blank to use the local template generator. Never commit your .env file.
+Open the .env file in the repository root and set your own OPENROUTER_API_KEY. OPENROUTER_MODEL defaults to openrouter/free. Leave the key blank to use the local first-person template generator. Online drafts are accepted only when each beat contains first-person narration. Never commit your .env file.
 
 ## YouTube publishing setup
 
@@ -118,7 +119,8 @@ Use Settings → Download full backup to create a portable archive. Keep .env an
 |---|---|
 | Channel | BlockTales |
 | Tagline | Every Block Has a Story. |
-| Mascot | ROOK · BT-001 |
+| Mascot / narrator | ROOK · BT-001 |
+| Story POV | First person, told by ROOK |
 | Visual direction | Procedural block-world scene composition with camera movement |
 | Story AI | Hybrid online + local fallback |
 | Narration | Windows SAPI |

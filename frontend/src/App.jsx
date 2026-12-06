@@ -377,6 +377,7 @@ function Publishing({exportsList}){
   const [description,setDescription]=useState("");
   const [tags,setTags]=useState("Roblox, Roblox stories, BlockTales, Shorts");
   const [privacy,setPrivacy]=useState("private");
+  const [madeForKids,setMadeForKids]=useState("");
   const [publishAt,setPublishAt]=useState("");
   const [approved,setApproved]=useState(false);
   const [confirmation,setConfirmation]=useState("");
@@ -405,14 +406,15 @@ function Publishing({exportsList}){
   async function publish(event){
     event.preventDefault();
     if(!selectedExport)return setMessage("Choose a rendered video first.");
+    if(madeForKids==="")return setMessage("Choose whether this video is made for kids before uploading.");
     if(!approved||confirmation.trim()!=="PUBLISH")return setMessage("Tick approval and type PUBLISH to confirm.");
     setBusy("upload");
     try{
       const payload={export_id:Number(exportId),title,description,tags:tags.split(",").map(x=>x.trim()).filter(Boolean),
-        privacy_status:privacy,publish_at:publishAt?new Date(publishAt).toISOString():null,approved,confirmation};
+        privacy_status:privacy,made_for_kids:madeForKids==="yes",publish_at:publishAt?new Date(publishAt).toISOString():null,approved,confirmation};
       const result=await api("/api/youtube/upload",{method:"POST",body:JSON.stringify(payload)});
       setMessage("Uploaded successfully: "+result.url);
-      setApproved(false);setConfirmation("");
+      setApproved(false);setConfirmation("");setMadeForKids("");
       setPublished(await api("/api/youtube/published"));
     }catch(e){setMessage(e.message);}finally{setBusy("");}
   }
@@ -431,8 +433,9 @@ function Publishing({exportsList}){
         <label>YOUTUBE TITLE<input required maxLength="100" value={title} onChange={e=>setTitle(e.target.value)}/></label>
         <label>DESCRIPTION<textarea rows="4" maxLength="5000" value={description} onChange={e=>setDescription(e.target.value)} placeholder="Write the video description…"/></label>
         <label>TAGS <span className="muted small">(comma-separated)</span><input value={tags} onChange={e=>setTags(e.target.value)}/></label>
+        <label>YOUTUBE AUDIENCE<select required value={madeForKids} onChange={e=>setMadeForKids(e.target.value)}><option value="">Choose audience setting</option><option value="no">No, this video is not made for kids</option><option value="yes">Yes, this video is made for kids</option></select></label>
         <div className="publish-fields"><label>VISIBILITY<select value={privacy} onChange={e=>setPrivacy(e.target.value)}><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></label><label>SCHEDULE (OPTIONAL)<input type="datetime-local" value={publishAt} onChange={e=>setPublishAt(e.target.value)} disabled={privacy!=="private"}/></label></div>
-        <div className="approval-box"><label className="approval-check"><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/> I have reviewed this exact video and approve uploading it to my channel.</label><label>TYPE PUBLISH TO CONFIRM<input value={confirmation} onChange={e=>setConfirmation(e.target.value)} placeholder="PUBLISH"/></label><button className="primary-button" type="submit" disabled={!!busy||!approved||confirmation.trim()!=="PUBLISH"}><Upload size={15}/>{busy==="upload"?"Uploading to YouTube…":"Upload approved video"}</button></div>
+        <div className="approval-box"><label className="approval-check"><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/> I have reviewed this exact video and approve uploading it to my channel.</label><label>TYPE PUBLISH TO CONFIRM<input value={confirmation} onChange={e=>setConfirmation(e.target.value)} placeholder="PUBLISH"/></label><button className="primary-button" type="submit" disabled={!!busy||!approved||confirmation.trim()!=="PUBLISH"||madeForKids===""}><Upload size={15}/>{busy==="upload"?"Uploading to YouTube…":"Upload approved video"}</button></div>
       </form>}
     </Panel>
     <Panel title="Upload history" subtitle="Videos uploaded by BlockTales Studio.">{published.length?<div className="export-list">{published.map(item=><div className="export-row" key={item.id}><div className="project-icon"><Upload size={17}/></div><div className="project-info"><strong>{item.file_name}</strong><span>{item.privacy_status} · {item.created_at}</span></div><a className="download-link" href={item.video_url} target="_blank" rel="noreferrer">Open video <ArrowUpRight size={14}/></a></div>)}</div>:<p className="muted">No uploads recorded yet.</p>}</Panel>

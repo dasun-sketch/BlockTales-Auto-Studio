@@ -2,7 +2,7 @@
 
 **Every Block Has a Story.**
 
-Release: **0.5.0**
+Release: **0.6.0**
 
 A local-first production workspace for creating Roblox-inspired YouTube Shorts. Designed for Windows 10 laptops with modest hardware, with sequential rendering, offline fallbacks, and explicit publishing approval.
 
@@ -12,7 +12,7 @@ A local-first production workspace for creating Roblox-inspired YouTube Shorts. 
 - SQLite project library for ideas, scripts, scenes, batches, exports and upload history.
 - Hybrid story generation: optional OpenRouter model with an offline template fallback.
 - Five-beat story drafts with editable narration, scene direction and real-life verification warnings.
-- ROOK (BT-001) character reference library with local pose and expression uploads.
+- ROOK (BT-001) character reference library with safe pose/expression replacement, plus a built-in procedural stand-in with beat-specific idle, surprised, angry and happy poses.
 - Selectable Windows SAPI narrator with per-project voice, speaking-rate and volume settings; voice choices are used for both WAV previews and final MP4 renders.
 - Pillow-based vertical scene composition and FFmpeg H.264/AAC export.
 - Narration-aware scene timing and uniquely named export versions, so re-renders do not overwrite older files.

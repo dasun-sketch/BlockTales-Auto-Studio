@@ -238,3 +238,6 @@ h1,h2,h3,p{margin-top:0}
 .queue-status{font:9px Consolas;text-transform:uppercase;color:#999;white-space:nowrap}
 .queue-status.running{color:#d6ad68}.queue-status.completed{color:#8eb99a}.queue-status.failed{color:#df8589}
 @media(max-width:650px){.queue-row{flex-wrap:wrap}.queue-copy{min-width:calc(100% - 50px)}.queue-status{margin-left:43px}}
+
+.asset-remove{justify-self:start;border:1px solid #493438;background:#2b2224;color:#d88b90;border-radius:4px;padding:5px 8px;font-size:9px;cursor:pointer}
+.asset-remove:hover{background:#3b292c;color:#ffd5d7}

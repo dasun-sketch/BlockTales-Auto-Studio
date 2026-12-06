@@ -278,39 +278,93 @@ function CharacterStudio({onNotice}){
   const [assets,setAssets]=useState([]);
   const [slot,setSlot]=useState("front");
   const [file,setFile]=useState(null);
+  const [sheet,setSheet]=useState(null);
   const [uploading,setUploading]=useState(false);
+  const [sheetProgress,setSheetProgress]=useState("");
   const loadAssets=useCallback(async()=>{
     try{const response=await api("/api/characters/rook/assets");setAssets(response.assets||[]);}catch(e){onNotice(e.message);}
   },[onNotice]);
   useEffect(()=>{loadAssets();},[loadAssets]);
   async function removeAsset(name){
-    const slot=name.split(".")[0];
-    if(!window.confirm(`Remove the ${slot.toUpperCase()} character asset?`))return;
+    const assetSlot=name.split(".")[0];
+    if(!window.confirm("Remove the "+assetSlot.toUpperCase()+" character asset?"))return;
     try{
-      const response=await fetch(API+`/api/characters/rook/assets/${slot}`,{method:"DELETE"});
+      const response=await fetch(API+"/api/characters/rook/assets/"+assetSlot,{method:"DELETE"});
       const result=await response.json();
       if(!response.ok)throw new Error(result.detail||"Asset removal failed.");
-      await loadAssets();onNotice(`Removed ROOK ${slot} asset.`);
+      await loadAssets();onNotice("Removed ROOK "+assetSlot+" asset.");
     }catch(e){onNotice(e.message);}
+  }
+  async function uploadOne(assetSlot,blob){
+    const form=new FormData();form.append("slot",assetSlot);form.append("file",blob,"rook-"+assetSlot+".png");
+    const response=await fetch(API+"/api/characters/rook/assets",{method:"POST",body:form});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.detail||("Upload failed for "+assetSlot+"."));
+    return result;
   }
   async function upload(event){
     event.preventDefault();
     if(!file)return onNotice("Choose an image first.");
-    const form=new FormData();form.append("slot",slot);form.append("file",file);
     setUploading(true);
+    try{const result=await uploadOne(slot,file);setFile(null);event.target.reset();await loadAssets();onNotice("ROOK asset uploaded: "+result.name);}
+    catch(e){onNotice(e.message);}finally{setUploading(false);}
+  }
+  function cropCharacter(source,box){
+    return new Promise((resolve,reject)=>{
+      const image=new Image();
+      image.onload=()=>{
+        const sx=Math.round(box[0]*image.naturalWidth),sy=Math.round(box[1]*image.naturalHeight);
+        const sw=Math.round(box[2]*image.naturalWidth),sh=Math.round(box[3]*image.naturalHeight);
+        const canvas=document.createElement("canvas");canvas.width=sw;canvas.height=sh;
+        const context=canvas.getContext("2d",{willReadFrequently:true});
+        context.drawImage(image,sx,sy,sw,sh,0,0,sw,sh);
+        const pixels=context.getImageData(0,0,sw,sh),data=pixels.data;
+        const visited=new Uint8Array(sw*sh),stack=[];
+        const isBackdrop=(i)=>{const r=data[i*4],g=data[i*4+1],b=data[i*4+2];return b>r*1.12&&b>g*0.88&&r>42&&b>85;};
+        const add=(x,y)=>{const p=y*sw+x;if(!visited[p]&&isBackdrop(p)){visited[p]=1;stack.push(p);}};
+        for(let x=0;x<sw;x++){add(x,0);add(x,sh-1);}
+        for(let y=0;y<sh;y++){add(0,y);add(sw-1,y);}
+        while(stack.length){
+          const p=stack.pop(),x=p%sw,y=(p/sw)|0;
+          data[p*4+3]=0;
+          if(x>0)add(x-1,y);if(x<sw-1)add(x+1,y);if(y>0)add(x,y-1);if(y<sh-1)add(x,y+1);
+        }
+        context.putImageData(pixels,0,0);
+        canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Could not prepare a character crop.")),"image/png");
+      };
+      image.onerror=()=>reject(new Error("The reference sheet could not be read."));
+      image.src=source;
+    });
+  }
+  async function importSheet(){
+    if(!sheet)return onNotice("Choose the ROOK reference sheet first.");
+    setUploading(true);setSheetProgress("Preparing character views…");
     try{
-      const response=await fetch(API+"/api/characters/rook/assets",{method:"POST",body:form});
-      const result=await response.json();
-      if(!response.ok)throw new Error(result.detail||"Upload failed.");
-      setFile(null);event.target.reset();await loadAssets();onNotice("ROOK asset uploaded: "+result.name);
-    }catch(e){onNotice(e.message);}finally{setUploading(false);}
+      const source=URL.createObjectURL(sheet);
+      const crops=[
+        ["front",[0.225,0.008,0.18,0.385]],
+        ["side",[0.405,0.008,0.135,0.385]],
+        ["back",[0.535,0.008,0.17,0.385]],
+        ["idle",[0.075,0.455,0.17,0.255]],
+        ["walk",[0.505,0.455,0.145,0.255]]
+      ];
+      for(let i=0;i<crops.length;i++){
+        setSheetProgress("Importing "+crops[i][0].toUpperCase()+" view ("+(i+1)+"/"+crops.length+")…");
+        const blob=await cropCharacter(source,crops[i][1]);
+        await uploadOne(crops[i][0],blob);
+      }
+      URL.revokeObjectURL(source);setSheet(null);await loadAssets();
+      onNotice("ROOK reference sheet imported. Front, side, back, idle and action crops are now in the local asset library.");
+    }catch(e){onNotice(e.message);}
+    finally{setUploading(false);setSheetProgress("");}
   }
   return <div className="studio-columns">
-    <div className="studio-main"><Panel title="ROOK · BT-001" subtitle="Upload the approved character reference and expression artwork.">
-      <div className="character-placeholder"><div className="rook-drawing"><div className="rook-hair"/><div className="rook-head"><i/><i/></div><div className="rook-body"><b/></div><div className="rook-legs"/></div><div><div className="eyebrow">CHARACTER ASSET STATUS</div><h2>{assets.length?"Character reference assets installed.":"ROOK model assets are not installed yet."}</h2><p className="muted">The geometric figure is a temporary preview. Uploaded images are stored locally and are not automatically rigged or animated.</p></div></div>
-      <form className="asset-upload" onSubmit={upload}><label>ASSET SLOT<select value={slot} onChange={e=>setSlot(e.target.value)}>{["front","side","back","idle","happy","angry","surprised","walk"].map(x=><option key={x} value={x}>{x.toUpperCase()}</option>)}</select></label><label>IMAGE FILE<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><button className="primary-button" type="submit" disabled={uploading||!file}><Plus size={15}/>{uploading?"Uploading…":"Upload character asset"}</button><p className="muted small">PNG, JPEG or WebP · maximum 8 MB per image. Upload approved ROOK poses or expressions.</p></form>
+    <div className="studio-main"><Panel title="ROOK · BT-001" subtitle="Import the approved reference sheet or replace individual character views.">
+      <div className="rook-reference-preview"><div className="rook-reference-art"><div className="rook-drawing"><div className="rook-hair"/><div className="rook-head"><i/><i/></div><div className="rook-body"><b/></div><div className="rook-legs"/></div></div><div><div className="eyebrow">CHARACTER ASSET STATUS</div><h2>{assets.length?"ROOK reference assets installed.":"Waiting for the approved ROOK artwork."}</h2><p className="muted">Imported views are saved locally and reused by the video and thumbnail renderers. This prepares clean pose images; it does not create a skeletal rig.</p></div></div>
+      <div className="sheet-import"><div className="eyebrow">ONE-STEP REFERENCE SHEET IMPORT</div><label className="sheet-file">REFERENCE SHEET<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setSheet(e.target.files?.[0]||null)}/></label><button className="primary-button" type="button" onClick={importSheet} disabled={uploading||!sheet}><Upload size={15}/>{uploading?(sheetProgress||"Importing…"):"Import ROOK reference sheet"}</button><p className="muted small">Automatically extracts front, side, back, idle and action views from the BlockTales reference-sheet layout. Purple background pixels connected to the crop edges are made transparent.</p></div>
+      <form className="asset-upload" onSubmit={upload}><div className="eyebrow">INDIVIDUAL ASSET REPLACEMENT</div><label>ASSET SLOT<select value={slot} onChange={e=>setSlot(e.target.value)}>{["front","side","back","idle","happy","angry","surprised","walk"].map(x=><option key={x} value={x}>{x.toUpperCase()}</option>)}</select></label><label>IMAGE FILE<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><button className="secondary-button" type="submit" disabled={uploading||!file}><Plus size={15}/>{uploading?"Uploading…":"Upload selected asset"}</button><p className="muted small">PNG, JPEG or WebP · maximum 8 MB per image. Individual expressions can be added here.</p></form>
     </Panel></div>
-    <aside className="studio-side"><Panel title="Asset library" subtitle={assets.length+" uploaded image(s)"}>{assets.length?<div className="asset-grid">{assets.map(asset=><div className="asset-item" key={asset.name}><img src={API+asset.url+`?v=${asset.updated_at}`} alt={asset.name}/><strong>{asset.name}</strong><span>{Math.max(1,Math.round(asset.size_bytes/1024))} KB</span><button type="button" className="asset-remove" onClick={()=>removeAsset(asset.name)}>Remove</button></div>)}</div>:<p className="muted">No character images yet. Add a front reference, then expression and pose images.</p>}</Panel><Panel title="Permanent identity rules" subtitle="Keep these consistent across every appearance."><ul className="identity-list"><li>White / silver messy spiky hair</li><li>Black hoodie with small crimson emblem</li><li>Charcoal pants and white sneakers</li><li>Light neutral skin and expressive dark eyes</li><li>Consistent face and body proportions</li></ul></Panel></aside>
+    <aside className="studio-side"><Panel title="Asset library" subtitle={assets.length+" uploaded image(s)"}>{assets.length?<div className="asset-grid">{assets.map(asset=><div className="asset-item" key={asset.name}><img src={API+asset.url+"?v="+asset.updated_at} alt={asset.name}/><strong>{asset.name}</strong><span>{Math.max(1,Math.round(asset.size_bytes/1024))} KB</span><button type="button" className="asset-remove" onClick={()=>removeAsset(asset.name)}>Remove</button></div>)}</div>:<p className="muted">No character images yet. Import the reference sheet to install the main views in one step.</p>}</Panel><Panel title="Permanent identity rules" subtitle="Keep these consistent across every appearance."><ul className="identity-list"><li>White / silver messy spiky hair</li><li>Black hoodie with small white star emblem</li><li>Charcoal pants and white sneakers</li><li>Light neutral skin and expressive dark eyes</li><li>Consistent face and body proportions</li></ul></Panel><Panel title="Renderer behaviour" subtitle="How these assets are used"><p className="muted small">Scene renders prefer the matching expression, then the idle image, then the front reference. Thumbnails prefer the selected expression and fall back to the front view.</p></Panel></aside>
   </div>;
 }
 function SceneStudio({projects,selectedId,setSelectedId,script,updateScene,onSave,busy}){return <Panel title="Scene planner" subtitle="Edit the visual direction and narration beat for each scene."><ProjectPicker projects={projects} selectedId={selectedId} setSelectedId={setSelectedId}/>{!script?<Empty title="No scene plan available" desc="Choose a project and generate its story in Story Studio first."/>:<><div className="scene-grid">{script.scenes?.map((scene,i)=><div className="scene-card" key={i}><div className="scene-card-top"><span>SCENE {String(i+1).padStart(2,"0")}</span><b>{scene.beat}</b><span>{scene.duration||5}s</span></div><label className="field-label">NARRATION<textarea rows="3" value={scene.narration||""} onChange={e=>updateScene(i,"narration",e.target.value)}/></label><label className="field-label">VISUAL DIRECTION<textarea rows="3" value={scene.visual||""} onChange={e=>updateScene(i,"visual",e.target.value)}/></label></div>)}</div><button className="primary-button" onClick={onSave} disabled={!!busy}><Save size={15}/> Save scene plan</button></>}</Panel>}

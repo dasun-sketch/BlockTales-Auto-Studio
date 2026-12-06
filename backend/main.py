@@ -458,8 +458,9 @@ def list_rook_assets():
     assets = []
     for path in sorted(CHARACTER_ASSET_DIR.iterdir()):
         if path.is_file() and path.suffix.lower() in {".png", ".jpg", ".webp"}:
+            stat = path.stat()
             assets.append({"name": path.name, "url": f"/api/characters/rook/assets/{path.name}",
-                           "size_bytes": path.stat().st_size})
+                           "size_bytes": stat.st_size, "updated_at": stat.st_mtime_ns})
     return {"character_id": "BT-001", "assets": assets}
 
 
@@ -488,11 +489,16 @@ async def upload_rook_asset(slot: str = Form(...), file: UploadFile = File(...))
     CHARACTER_ASSET_DIR.mkdir(parents=True, exist_ok=True)
     # A slot has exactly one active file. Prevent stale front.png/front.jpg
     # duplicates from making the renderer silently select an older reference.
-    for old_asset in CHARACTER_ASSET_DIR.glob(f"{slot}.*"):
-        if old_asset.is_file() and old_asset.suffix.lower() in {".png", ".jpg", ".webp"}:
-            old_asset.unlink()
     target = CHARACTER_ASSET_DIR / f"{slot}{extension}"
-    target.write_bytes(data)
+    temporary_target = CHARACTER_ASSET_DIR / f".{slot}{extension}.upload"
+    temporary_target.write_bytes(data)
+    try:
+        temporary_target.replace(target)
+        for old_asset in CHARACTER_ASSET_DIR.glob(f"{slot}.*"):
+            if old_asset != target and old_asset.is_file() and old_asset.suffix.lower() in {".png", ".jpg", ".webp"}:
+                old_asset.unlink()
+    finally:
+        temporary_target.unlink(missing_ok=True)
     return {"status": "uploaded", "slot": slot, "name": target.name,
             "size_bytes": len(data), "url": f"/api/characters/rook/assets/{target.name}"}
 

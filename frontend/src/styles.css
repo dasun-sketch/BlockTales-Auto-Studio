@@ -263,3 +263,10 @@ h1,h2,h3,p{margin-top:0}
 .export-select{font:inherit;color:inherit;cursor:pointer;text-align:left;background:transparent}
 .export-select:hover,.export-select.active{background:#252426}
 @media(max-width:650px){.export-review{grid-template-columns:1fr}.export-player-wrap{margin:auto;max-height:520px}}
+
+.voice-tuning{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field-label select{width:100%;background:#121315;border:1px solid #38393b;border-radius:5px;padding:10px;color:#eee;font:11px 'Segoe UI';letter-spacing:0}
+.voice-tuning .field-label strong{font:10px 'Segoe UI';color:#d6b4b5;letter-spacing:0}
+.voice-tuning input[type=range]{accent-color:#c65a60;padding:0;background:transparent}
+.voice-audio-player{width:100%;margin-top:10px;height:38px}
+@media(max-width:650px){.voice-tuning{grid-template-columns:1fr}}

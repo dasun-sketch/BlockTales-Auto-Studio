@@ -248,3 +248,6 @@ h1,h2,h3,p{margin-top:0}
 .backup-row strong{font-size:12px;color:#e8e6e1}
 .backup-row p{margin:6px 0 0}
 .backup-button{display:inline-flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap}
+
+.queue-progress{height:4px;max-width:300px;background:#303133;border-radius:9px;overflow:hidden;margin-top:3px}
+.queue-progress i{display:block;height:100%;background:#c65a60;border-radius:9px;transition:width .3s ease}

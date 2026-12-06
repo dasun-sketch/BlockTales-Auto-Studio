@@ -329,7 +329,7 @@ function BatchManager({batches,projects,queue,onCreate,onAssign,onRun,onPause,on
     <Panel title="Render queue" subtitle="Persistent jobs survive a normal studio restart. Failed jobs can be retried.">
       {jobs.length?<div className="queue-list">{jobs.map(job=><div className="queue-row" key={job.id}>
         <div className={`queue-state ${job.status}`}>{job.status==="running"?<Activity size={15}/>:job.status==="completed"?<Check size={15}/>:job.status==="failed"?<AlertTriangle size={15}/>:<Clock3 size={15}/>}</div>
-        <div className="queue-copy"><strong>{job.project_title}</strong><span>{job.batch_name} · Job #{job.id} · attempt {job.attempts}</span>{job.error&&<small>{job.error}</small>}</div>
+        <div className="queue-copy"><strong>{job.project_title}</strong><span>{job.batch_name} · Job #{job.id} · attempt {job.attempts}</span>{(job.status==="running"||job.status==="queued")&&<div className="queue-progress"><i style={{width:`${job.progress||0}%`}}/></div>}{job.status==="running"&&<small>{job.progress||0}% complete</small>}{job.error&&<small>{job.error}</small>}</div>
         <span className={`queue-status ${job.status}`}>{job.status}</span>
         {job.status==="failed"&&<button className="secondary-button" onClick={()=>onRetry(job.id)}>Retry</button>}
       </div>)}</div>:<Empty title="The queue is clear" desc="Queue an approved batch to start background rendering."/>}

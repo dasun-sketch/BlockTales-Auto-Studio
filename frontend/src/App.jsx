@@ -80,6 +80,7 @@ export default function App() {
     let cancelled = false;
     async function loadScript() {
       if (!selectedId) { setScript(null); return; }
+      setScript(null);
       try {
         const value = await api(`/api/projects/${selectedId}/script`);
         if (!cancelled) setScript(value);

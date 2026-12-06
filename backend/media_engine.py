@@ -34,18 +34,115 @@ def _font(size: int, bold: bool = False):
     return ImageFont.load_default()
 
 
-def _draw_rook(draw: ImageDraw.ImageDraw, cx: int, ground: int):
-    # Temporary geometric stand-in; replace with approved ROOK artwork in Character Studio.
-    draw.ellipse((cx - 95, ground - 28, cx + 95, ground + 10), fill=(20, 20, 22))
-    draw.rectangle((cx - 63, ground - 250, cx + 63, ground - 70), fill=(25, 26, 29), outline=(210, 60, 68), width=4)
-    draw.rectangle((cx - 58, ground - 370, cx + 58, ground - 252), fill=(224, 216, 199), outline=(30, 30, 32), width=4)
-    draw.polygon([(cx - 58, ground - 365), (cx - 20, ground - 430), (cx + 2, ground - 367),
-                  (cx + 42, ground - 423), (cx + 57, ground - 350)], fill=(238, 238, 232))
-    draw.ellipse((cx - 30, ground - 325, cx - 18, ground - 313), fill=(25, 25, 28))
-    draw.ellipse((cx + 18, ground - 325, cx + 30, ground - 313), fill=(25, 25, 28))
-    draw.rectangle((cx - 16, ground - 205, cx + 16, ground - 175), fill=(190, 48, 56))
-    draw.rectangle((cx - 92, ground - 75, cx - 42, ground - 5), fill=(232, 232, 226))
-    draw.rectangle((cx + 42, ground - 75, cx + 92, ground - 5), fill=(232, 232, 226))
+def _draw_rook(draw: ImageDraw.ImageDraw, cx: int, ground: int, pose: str = "idle"):
+    """Procedural ROOK stand-in with a stable silhouette and beat-specific poses."""
+    outline = (17, 19, 22)
+    hoodie = (25, 27, 31)
+    hoodie_light = (43, 46, 52)
+    pants = (48, 50, 55)
+    skin = (224, 215, 200)
+    hair = (235, 235, 229)
+    hair_shadow = (174, 180, 183)
+    crimson = (194, 54, 63)
+    shoe = (239, 238, 230)
+
+    draw.ellipse((cx - 105, ground - 18, cx + 105, ground + 13), fill=(14, 17, 21))
+    # Trouser legs and sneakers.
+    draw.polygon([(cx - 55, ground - 105), (cx - 8, ground - 105), (cx - 12, ground - 17),
+                  (cx - 73, ground - 17)], fill=pants, outline=outline)
+    draw.polygon([(cx + 8, ground - 105), (cx + 55, ground - 105), (cx + 73, ground - 17),
+                  (cx + 12, ground - 17)], fill=pants, outline=outline)
+    draw.line((cx - 36, ground - 91, cx - 39, ground - 33), fill=(83, 86, 91), width=3)
+    draw.line((cx + 35, ground - 91, cx + 39, ground - 33), fill=(83, 86, 91), width=3)
+    draw.rounded_rectangle((cx - 83, ground - 31, cx - 7, ground + 2), radius=8, fill=shoe, outline=outline, width=4)
+    draw.rounded_rectangle((cx + 7, ground - 31, cx + 83, ground + 2), radius=8, fill=shoe, outline=outline, width=4)
+    draw.line((cx - 69, ground - 12, cx - 21, ground - 12), fill=(163, 164, 159), width=3)
+    draw.line((cx + 21, ground - 12, cx + 69, ground - 12), fill=(163, 164, 159), width=3)
+
+    # Arms change pose to match the emotional beat, while the body identity stays fixed.
+    if pose == "surprised":
+        left_arm = [(cx - 58, ground - 245), (cx - 93, ground - 260), (cx - 129, ground - 355),
+                    (cx - 105, ground - 368), (cx - 62, ground - 300)]
+        right_arm = [(cx + 58, ground - 245), (cx + 93, ground - 260), (cx + 129, ground - 355),
+                     (cx + 105, ground - 368), (cx + 62, ground - 300)]
+        left_hand = (cx - 139, ground - 386, cx - 103, ground - 350)
+        right_hand = (cx + 103, ground - 386, cx + 139, ground - 350)
+    elif pose == "angry":
+        left_arm = [(cx - 58, ground - 240), (cx - 92, ground - 225), (cx - 112, ground - 290),
+                    (cx - 85, ground - 315), (cx - 62, ground - 285)]
+        right_arm = [(cx + 58, ground - 240), (cx + 92, ground - 225), (cx + 112, ground - 290),
+                     (cx + 85, ground - 315), (cx + 62, ground - 285)]
+        left_hand = (cx - 117, ground - 320, cx - 80, ground - 283)
+        right_hand = (cx + 80, ground - 320, cx + 117, ground - 283)
+    elif pose == "happy":
+        left_arm = [(cx - 58, ground - 245), (cx - 91, ground - 250), (cx - 135, ground - 300),
+                    (cx - 115, ground - 326), (cx - 60, ground - 285)]
+        right_arm = [(cx + 58, ground - 245), (cx + 91, ground - 250), (cx + 135, ground - 300),
+                     (cx + 115, ground - 326), (cx + 60, ground - 285)]
+        left_hand = (cx - 145, ground - 337, cx - 111, ground - 303)
+        right_hand = (cx + 111, ground - 337, cx + 145, ground - 303)
+    else:
+        left_arm = [(cx - 57, ground - 245), (cx - 91, ground - 224), (cx - 105, ground - 105),
+                    (cx - 78, ground - 94), (cx - 55, ground - 160)]
+        right_arm = [(cx + 57, ground - 245), (cx + 91, ground - 224), (cx + 105, ground - 105),
+                     (cx + 78, ground - 94), (cx + 55, ground - 160)]
+        left_hand = (cx - 105, ground - 112, cx - 75, ground - 80)
+        right_hand = (cx + 75, ground - 112, cx + 105, ground - 80)
+    draw.polygon(left_arm, fill=hoodie, outline=outline)
+    draw.polygon(right_arm, fill=hoodie, outline=outline)
+    draw.ellipse(left_hand, fill=skin, outline=outline, width=3)
+    draw.ellipse(right_hand, fill=skin, outline=outline, width=3)
+
+    # Hoodie torso, hood, pocket and crimson chest emblem.
+    draw.polygon([(cx - 53, ground - 260), (cx - 35, ground - 285), (cx + 35, ground - 285),
+                  (cx + 53, ground - 260), (cx + 63, ground - 105), (cx - 63, ground - 105)],
+                 fill=hoodie, outline=outline)
+    draw.polygon([(cx - 54, ground - 250), (cx - 43, ground - 130), (cx - 28, ground - 115),
+                  (cx - 33, ground - 245)], fill=hoodie_light)
+    draw.rounded_rectangle((cx - 29, ground - 160, cx + 29, ground - 129), radius=7,
+                           fill=(33, 35, 40), outline=(74, 76, 80), width=2)
+    draw.line((cx - 13, ground - 268, cx - 4, ground - 225), fill=(153, 153, 149), width=3)
+    draw.line((cx + 13, ground - 268, cx + 4, ground - 225), fill=(153, 153, 149), width=3)
+    draw.polygon([(cx - 12, ground - 244), (cx, ground - 255), (cx + 12, ground - 244),
+                  (cx + 7, ground - 228), (cx - 7, ground - 228)], fill=crimson)
+
+    # Neck and square face with expressive eyes.
+    draw.rectangle((cx - 19, ground - 294, cx + 19, ground - 267), fill=skin, outline=outline, width=3)
+    draw.rounded_rectangle((cx - 59, ground - 390, cx + 59, ground - 285), radius=13,
+                           fill=skin, outline=outline, width=4)
+    draw.rectangle((cx - 64, ground - 352, cx - 55, ground - 322), fill=skin, outline=outline, width=2)
+    draw.rectangle((cx + 55, ground - 352, cx + 64, ground - 322), fill=skin, outline=outline, width=2)
+    if pose == "angry":
+        draw.line((cx - 39, ground - 354, cx - 13, ground - 347), fill=outline, width=5)
+        draw.line((cx + 13, ground - 347, cx + 39, ground - 354), fill=outline, width=5)
+        draw.ellipse((cx - 32, ground - 341, cx - 18, ground - 321), fill=(25, 27, 30))
+        draw.ellipse((cx + 18, ground - 341, cx + 32, ground - 321), fill=(25, 27, 30))
+        draw.line((cx - 15, ground - 303, cx + 15, ground - 303), fill=outline, width=4)
+    elif pose == "surprised":
+        draw.ellipse((cx - 38, ground - 357, cx - 12, ground - 323), fill=(250, 249, 244), outline=outline, width=2)
+        draw.ellipse((cx + 12, ground - 357, cx + 38, ground - 323), fill=(250, 249, 244), outline=outline, width=2)
+        draw.ellipse((cx - 30, ground - 350, cx - 18, ground - 329), fill=(22, 24, 27))
+        draw.ellipse((cx + 18, ground - 350, cx + 30, ground - 329), fill=(22, 24, 27))
+        draw.ellipse((cx - 8, ground - 316, cx + 8, ground - 292), fill=(55, 35, 35))
+    elif pose == "happy":
+        draw.arc((cx - 39, ground - 350, cx - 9, ground - 320), 195, 345, fill=outline, width=4)
+        draw.arc((cx + 9, ground - 350, cx + 39, ground - 320), 195, 345, fill=outline, width=4)
+        draw.arc((cx - 18, ground - 322, cx + 18, ground - 291), 5, 175, fill=outline, width=4)
+    else:
+        draw.ellipse((cx - 34, ground - 347, cx - 17, ground - 326), fill=outline)
+        draw.ellipse((cx + 17, ground - 347, cx + 34, ground - 326), fill=outline)
+        draw.line((cx - 12, ground - 304, cx + 12, ground - 304), fill=outline, width=3)
+
+    # Silver messy hair silhouette and layered highlights.
+    draw.polygon([
+        (cx - 59, ground - 348), (cx - 72, ground - 401), (cx - 43, ground - 386),
+        (cx - 35, ground - 432), (cx - 8, ground - 394), (cx + 10, ground - 438),
+        (cx + 27, ground - 393), (cx + 64, ground - 417), (cx + 55, ground - 367),
+        (cx + 43, ground - 382), (cx + 31, ground - 363), (cx - 34, ground - 363),
+    ], fill=hair, outline=outline)
+    draw.line((cx - 43, ground - 393, cx - 32, ground - 416), fill=hair_shadow, width=5)
+    draw.line((cx - 8, ground - 394, cx + 1, ground - 417), fill=hair_shadow, width=4)
+    draw.line((cx + 29, ground - 393, cx + 47, ground - 405), fill=hair_shadow, width=4)
 
 
 def create_scene_image(title: str, scene: dict, index: int, output: Path) -> None:
@@ -126,7 +223,9 @@ def create_scene_image(title: str, scene: dict, index: int, output: Path) -> Non
         except Exception:
             rook_used = False
     if not rook_used:
-        _draw_rook(draw, WIDTH // 2, 825)
+        pose = {"HOOK": "surprised", "CONFLICT": "angry", "TURN": "surprised",
+                "PAYOFF": "happy", "ENDING": "happy"}.get(beat, "idle")
+        _draw_rook(draw, WIDTH // 2, 825, pose)
 
     # Editorial lower-third panel with a clear information hierarchy.
     draw.rectangle((0, 940, WIDTH, HEIGHT), fill=(15, 18, 22))

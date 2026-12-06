@@ -6,8 +6,6 @@
 - Added backend coverage for thumbnail dimensions and JPEG output.
 - Kept thumbnail rendering lightweight with Pillow; no 3D runtime or external service required.
 
-# Changelog
-
 ## 0.6.0
 
 - Added beat-aware procedural ROOK poses and expressions for the built-in character stand-in.

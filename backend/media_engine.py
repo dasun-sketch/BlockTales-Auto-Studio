@@ -267,8 +267,22 @@ def create_thumbnail(title: str, scene: dict, output: Path) -> None:
         for wx in range(x1 + 18, x2 - 12, 42):
             draw.rectangle((wx, y1 + 30, wx + 13, y1 + 52), fill=(accent[0], accent[1], accent[2]))
     draw.rectangle((0, 0, 14, height), fill=accent)
-    # Character remains on the right so the title stays readable on mobile.
-    _draw_rook(draw, 1010, 700, str(scene.get("thumbnail_pose", "surprised")))
+    # Reuse the creator's approved ROOK art when available; otherwise use the
+    # stable built-in stand-in. Keep the character clear of the title safe area.
+    character_dir = ROOT_DIR / "assets" / "characters" / "rook"
+    pose = str(scene.get("thumbnail_pose", "surprised"))
+    rook_candidates = sorted(character_dir.glob(f"{pose}.*")) or sorted(character_dir.glob("front.*"))
+    rook_used = False
+    if rook_candidates:
+        try:
+            rook = Image.open(rook_candidates[0]).convert("RGBA")
+            rook.thumbnail((390, 570))
+            image.paste(rook, (width - rook.width - 65, height - rook.height - 25), rook)
+            rook_used = True
+        except Exception:
+            rook_used = False
+    if not rook_used:
+        _draw_rook(draw, 1010, 700, pose)
     draw.rounded_rectangle((54, 58, 360, 105), radius=8, fill=accent)
     draw.text((76, 71), "BLOCKTALES  /  ROOK STORY", font=_font(20, True), fill=(255, 248, 240))
     words = textwrap.wrap(str(title).strip().upper() or "EVERY BLOCK HAS A STORY", width=17)[:3]

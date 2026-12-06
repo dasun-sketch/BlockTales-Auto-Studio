@@ -356,6 +356,7 @@ function VoiceStudio({projects,selectedId,setSelectedId,script,setScript,onVoice
       </div>
       <div className="voice-preview">{script?.narration||"Generate a story draft to preview its narration text here."}</div>
       <button className="primary-button" onClick={generate} disabled={!script?.narration||!!busy||loadingVoices}><Mic2 size={15}/>{busy==="voice"?"Generating voice…":"Generate narration WAV"}</button>
+      <p className="muted small">Generating this preview saves the selected narrator, rate and volume to the project. Final MP4 renders reuse those settings.</p>
       {audioFile&&<div className="audio-ready"><Check size={15}/><span>{audioFile}</span><a href={API+`/api/audio/${audioFile}`} download>Download WAV <Download size={13}/></a></div>}
       {audioFile&&<audio className="voice-audio-player" controls preload="metadata" src={API+`/api/audio/${audioFile}`}/>}
       {voiceError&&<p className="muted small">Voice detection failed: {voiceError}</p>}

@@ -276,6 +276,16 @@ function CharacterStudio({onNotice}){
     try{const response=await api("/api/characters/rook/assets");setAssets(response.assets||[]);}catch(e){onNotice(e.message);}
   },[onNotice]);
   useEffect(()=>{loadAssets();},[loadAssets]);
+  async function removeAsset(name){
+    const slot=name.split(".")[0];
+    if(!window.confirm(`Remove the ${slot.toUpperCase()} character asset?`))return;
+    try{
+      const response=await fetch(API+`/api/characters/rook/assets/${slot}`,{method:"DELETE"});
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.detail||"Asset removal failed.");
+      await loadAssets();onNotice(`Removed ROOK ${slot} asset.`);
+    }catch(e){onNotice(e.message);}
+  }
   async function upload(event){
     event.preventDefault();
     if(!file)return onNotice("Choose an image first.");
@@ -293,7 +303,7 @@ function CharacterStudio({onNotice}){
       <div className="character-placeholder"><div className="rook-drawing"><div className="rook-hair"/><div className="rook-head"><i/><i/></div><div className="rook-body"><b/></div><div className="rook-legs"/></div><div><div className="eyebrow">CHARACTER ASSET STATUS</div><h2>{assets.length?"Character reference assets installed.":"ROOK model assets are not installed yet."}</h2><p className="muted">The geometric figure is a temporary preview. Uploaded images are stored locally and are not automatically rigged or animated.</p></div></div>
       <form className="asset-upload" onSubmit={upload}><label>ASSET SLOT<select value={slot} onChange={e=>setSlot(e.target.value)}>{["front","side","back","idle","happy","angry","surprised","walk"].map(x=><option key={x} value={x}>{x.toUpperCase()}</option>)}</select></label><label>IMAGE FILE<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><button className="primary-button" type="submit" disabled={uploading||!file}><Plus size={15}/>{uploading?"Uploading…":"Upload character asset"}</button><p className="muted small">PNG, JPEG or WebP · maximum 8 MB per image. Upload approved ROOK poses or expressions.</p></form>
     </Panel></div>
-    <aside className="studio-side"><Panel title="Asset library" subtitle={assets.length+" uploaded image(s)"}>{assets.length?<div className="asset-grid">{assets.map(asset=><div className="asset-item" key={asset.name}><img src={API+asset.url} alt={asset.name}/><strong>{asset.name}</strong><span>{Math.max(1,Math.round(asset.size_bytes/1024))} KB</span></div>)}</div>:<p className="muted">No character images yet. Add a front reference, then expression and pose images.</p>}</Panel><Panel title="Permanent identity rules" subtitle="Keep these consistent across every appearance."><ul className="identity-list"><li>White / silver messy spiky hair</li><li>Black hoodie with small crimson emblem</li><li>Charcoal pants and white sneakers</li><li>Light neutral skin and expressive dark eyes</li><li>Consistent face and body proportions</li></ul></Panel></aside>
+    <aside className="studio-side"><Panel title="Asset library" subtitle={assets.length+" uploaded image(s)"}>{assets.length?<div className="asset-grid">{assets.map(asset=><div className="asset-item" key={asset.name}><img src={API+asset.url+`?v=${asset.size_bytes}`} alt={asset.name}/><strong>{asset.name}</strong><span>{Math.max(1,Math.round(asset.size_bytes/1024))} KB</span><button type="button" className="asset-remove" onClick={()=>removeAsset(asset.name)}>Remove</button></div>)}</div>:<p className="muted">No character images yet. Add a front reference, then expression and pose images.</p>}</Panel><Panel title="Permanent identity rules" subtitle="Keep these consistent across every appearance."><ul className="identity-list"><li>White / silver messy spiky hair</li><li>Black hoodie with small crimson emblem</li><li>Charcoal pants and white sneakers</li><li>Light neutral skin and expressive dark eyes</li><li>Consistent face and body proportions</li></ul></Panel></aside>
   </div>;
 }
 function SceneStudio({projects,selectedId,setSelectedId,script,updateScene,onSave,busy}){return <Panel title="Scene planner" subtitle="Edit the visual direction and narration beat for each scene."><ProjectPicker projects={projects} selectedId={selectedId} setSelectedId={setSelectedId}/>{!script?<Empty title="No scene plan available" desc="Choose a project and generate its story in Story Studio first."/>:<><div className="scene-grid">{script.scenes?.map((scene,i)=><div className="scene-card" key={i}><div className="scene-card-top"><span>SCENE {String(i+1).padStart(2,"0")}</span><b>{scene.beat}</b><span>{scene.duration||5}s</span></div><label className="field-label">NARRATION<textarea rows="3" value={scene.narration||""} onChange={e=>updateScene(i,"narration",e.target.value)}/></label><label className="field-label">VISUAL DIRECTION<textarea rows="3" value={scene.visual||""} onChange={e=>updateScene(i,"visual",e.target.value)}/></label></div>)}</div><button className="primary-button" onClick={onSave} disabled={!!busy}><Save size={15}/> Save scene plan</button></>}</Panel>}

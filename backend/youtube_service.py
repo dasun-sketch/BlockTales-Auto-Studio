@@ -13,10 +13,18 @@ SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
 
 
 def credentials_status() -> dict:
-    return {
-        "client_configured": CLIENT_FILE.is_file(),
-        "connected": TOKEN_FILE.is_file(),
-    }
+    client_configured = CLIENT_FILE.is_file()
+    token_present = TOKEN_FILE.is_file()
+    if not token_present:
+        return {"client_configured": client_configured, "token_present": False,
+                "connected": False, "connection_error": ""}
+    try:
+        _credentials()
+        return {"client_configured": client_configured, "token_present": True,
+                "connected": True, "connection_error": ""}
+    except Exception as exc:
+        return {"client_configured": client_configured, "token_present": True,
+                "connected": False, "connection_error": str(exc)[:300]}
 
 
 def save_client_secret(data: bytes) -> None:
@@ -24,8 +32,10 @@ def save_client_secret(data: bytes) -> None:
         payload = json.loads(data.decode("utf-8"))
     except Exception as exc:
         raise ValueError("The OAuth client file is not valid JSON.") from exc
-    if "installed" not in payload:
-        raise ValueError("Use a Google OAuth Client ID of type Desktop app (installed).")
+    installed = payload.get("installed")
+    required = ("client_id", "client_secret", "auth_uri", "token_uri")
+    if not isinstance(installed, dict) or any(not installed.get(key) for key in required):
+        raise ValueError("Use a valid Google OAuth Client ID of type Desktop app (installed).")
     SECRETS_DIR.mkdir(parents=True, exist_ok=True)
     CLIENT_FILE.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 

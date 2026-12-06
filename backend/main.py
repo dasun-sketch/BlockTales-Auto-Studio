@@ -36,7 +36,7 @@ async def lifespan(_: FastAPI):
         stop_worker()
 
 
-app = FastAPI(title="BlockTales Auto Studio API", version="0.2.0",
+app = FastAPI(title="BlockTales Auto Studio API", version="0.3.0",
               description="Local-first Roblox Shorts production workspace.", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,

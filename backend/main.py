@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import io
 import os
+import re
 import sqlite3
 import shutil
 import tempfile
@@ -315,6 +316,30 @@ def render_project(project_id: int):
     return {"status": "rendered", **result, "download_url": f"/api/exports/{result['file_name']}"}
 
 
+def build_youtube_metadata(project: dict, script: dict) -> dict:
+    """Build editable, conservative YouTube metadata from saved project content."""
+    raw_title = str(project.get("title", "BlockTales story")).strip()
+    suggested_title = raw_title[:100].rstrip()
+    hook = str(script.get("hook", "")).strip()
+    disclaimer = str(script.get("disclaimer", "")).strip()
+    story_type = str(project.get("story_type", "fiction"))
+    description_parts = [hook or f"A new Roblox-inspired story from {suggested_title}.", "Subscribe for more stories. Every Block Has a Story."]
+    if disclaimer:
+        description_parts.append(disclaimer)
+    if story_type == "real_life":
+        description_parts.append("Please verify the original sources and factual details before publication.")
+    description_parts.append("#Roblox #RobloxStories #BlockTales #Shorts")
+    words = re.findall(r"[A-Za-z0-9]{3,}", f"{raw_title} {hook}")
+    stop = {"the", "and", "for", "with", "that", "this", "from", "they", "them", "then", "when", "what", "your", "you", "was", "were", "have", "has", "into", "about"}
+    keywords = []
+    for word in words:
+        item = word.lower()
+        if item not in stop and item not in {x.lower() for x in keywords}:
+            keywords.append(word)
+    tags = ["Roblox", "Roblox stories", "BlockTales", "Roblox Shorts", "gaming shorts"] + keywords[:10]
+    return {"title": suggested_title, "description": "\n\n".join(description_parts)[:5000], "tags": tags[:30], "notes": ["Metadata is a draft; review it before upload.", "Hashtags and tags do not guarantee reach."]}
+
+
 @app.get("/api/exports")
 def list_exports():
     with get_connection() as db:
@@ -323,6 +348,18 @@ def list_exports():
             "ORDER BY e.created_at DESC"
         ).fetchall()
     return [{**dict(row), "download_url": f"/api/exports/{row['file_name']}"} for row in rows]
+
+
+@app.get("/api/metadata/exports/{export_id}")
+def suggest_export_metadata(export_id: int):
+    with get_connection() as db:
+        row = db.execute("SELECT e.project_id,p.title,p.story_type FROM exports e JOIN projects p ON p.id=e.project_id WHERE e.id=?", (export_id,)).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Export not found.")
+        script = _get_script(db, row["project_id"])
+    if not script:
+        raise HTTPException(status_code=400, detail="No saved story script is available for this export.")
+    return build_youtube_metadata(dict(row), script)
 
 
 @app.get("/api/exports/{file_name}")

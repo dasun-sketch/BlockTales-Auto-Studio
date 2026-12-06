@@ -42,7 +42,7 @@ async def lifespan(_: FastAPI):
         stop_worker()
 
 
-app = FastAPI(title="BlockTales Auto Studio API", version="0.3.0",
+app = FastAPI(title="BlockTales Auto Studio API", version="0.4.0",
               description="Local-first Roblox Shorts production workspace.", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
@@ -101,7 +101,7 @@ def _get_script(db, project_id: int):
 
 @app.get("/")
 def root():
-    return {"name": "BlockTales Auto Studio API", "version": "0.3.0", "status": "online"}
+    return {"name": "BlockTales Auto Studio API", "version": "0.4.0", "status": "online"}
 
 
 @app.get("/api/health")

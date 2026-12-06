@@ -449,6 +449,12 @@ function Publishing({exportsList}){
   useEffect(()=>{
     if(!exportId&&exportsList[0]){setExportId(String(exportsList[0].id));setTitle(exportsList[0].project_title);}
   },[exportsList,exportId]);
+  async function generateMetadata(){
+    if(!selectedExport)return setMessage("Choose a rendered video first.");
+    setBusy("metadata");setMessage("");
+    try{const draft=await api("/api/metadata/exports/"+exportId);setTitle(draft.title);setDescription(draft.description);setTags(draft.tags.join(", "));setMessage("Metadata draft created. Review every field before publishing.");}
+    catch(e){setMessage(e.message);}finally{setBusy("");}
+  }
   async function uploadCredentials(event){
     event.preventDefault();if(!file)return setMessage("Choose the Google Desktop OAuth client JSON file.");
     const form=new FormData();form.append("file",file);setBusy("credentials");
@@ -487,6 +493,7 @@ function Publishing({exportsList}){
     <Panel title="Upload an approved Short" subtitle="This action uploads the selected MP4 to your connected channel.">
       {!status.connected?<div className="muted">Connect YouTube above before uploading. No video is uploaded automatically.</div>:!exportsList.length?<div className="muted">Render a video in Video Studio first.</div>:<form className="publish-form" onSubmit={publish}>
         <label>VIDEO EXPORT<select value={exportId} onChange={e=>{setExportId(e.target.value);const item=exportsList.find(x=>String(x.id)===e.target.value);if(item)setTitle(item.project_title);}}>{exportsList.map(x=><option key={x.id} value={x.id}>{x.project_title} · {x.file_name}</option>)}</select></label>
+        <button type="button" className="secondary-button metadata-button" onClick={generateMetadata} disabled={!selectedExport||!!busy}><WandSparkles size={14}/>{busy==="metadata"?"Preparing metadata…":"Generate metadata from story"}</button>
         <label>YOUTUBE TITLE<input required maxLength="100" value={title} onChange={e=>setTitle(e.target.value)}/></label>
         <label>DESCRIPTION<textarea rows="4" maxLength="5000" value={description} onChange={e=>setDescription(e.target.value)} placeholder="Write the video description…"/></label>
         <label>TAGS <span className="muted small">(comma-separated)</span><input value={tags} onChange={e=>setTags(e.target.value)}/></label>

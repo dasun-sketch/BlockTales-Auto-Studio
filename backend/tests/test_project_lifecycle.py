@@ -50,6 +50,26 @@ class ProjectLifecycleTests(unittest.TestCase):
                 finally:
                     db.close()
 
+    def test_project_cannot_be_approved_without_a_valid_script(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with patch.object(database, "DATA_DIR", root / "data"), patch.object(
+                database, "DB_PATH", root / "data" / "blocktales.db"
+            ):
+                database.init_db()
+                db = database.get_connection()
+                try:
+                    project_id = db.execute(
+                        "INSERT INTO projects(title) VALUES('Unscripted project')"
+                    ).lastrowid
+                    db.commit()
+                finally:
+                    db.close()
+                with self.assertRaises(HTTPException) as caught:
+                    main.update_project(project_id, "approved")
+                self.assertEqual(caught.exception.status_code, 409)
+
+
     def test_project_delete_removes_export_file(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

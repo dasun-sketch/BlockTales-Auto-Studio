@@ -4,7 +4,7 @@
 
 Release: **0.7.0**
 
-A local-first production workspace for creating Roblox-inspired YouTube Shorts. Designed for Windows 10 laptops with modest hardware, with sequential rendering, offline fallbacks, and explicit publishing approval.
+A local-first production workspace for developing original Roblox-style animated mini-stories. Designed for Windows laptops with modest hardware, sequential rendering, offline fallbacks, and explicit publishing approval.
 
 ## Production features
 
@@ -12,7 +12,8 @@ A local-first production workspace for creating Roblox-inspired YouTube Shorts. 
 - SQLite project library for ideas, scripts, scenes, batches, exports and upload history.
 - Hybrid story generation: optional OpenRouter model with an offline template fallback.
 - **First-person ROOK narration by default:** every story is told directly by ROOK using an "I / me / my" voice, like a personal Roblox story Short. Online drafts that drift into detached third-person narration are rejected in favour of the local first-person fallback.
-- Five-beat story drafts with editable narration, scene direction and real-life verification warnings.
+- Character-led story packages with a persistent cast bible, first-person ROOK narration, attributed character dialogue, scene locations/actions, camera directions, shot lists and sound-effect cues.
+- Hybrid online story writing validates the cast and stageable storyboard; offline fallback supplies a seven-beat mini-story template.
 - ROOK (BT-001) character reference library with one-step reference-sheet import (front, side, back, idle and action crops), transparent-background extraction, safe pose/expression replacement, plus a built-in procedural stand-in with beat-specific idle, surprised, angry and happy poses.
 - Selectable Windows SAPI narrator with per-project voice, speaking-rate and volume settings; voice choices are used for both WAV previews and final MP4 renders.
 - Pillow-based vertical scene composition with looping four-keyframe ROOK idle motion, camera movement, one-click 1280×720 YouTube thumbnail generation, and FFmpeg H.264/AAC export.
@@ -32,7 +33,7 @@ This is a functioning creator studio, not a cloud rendering farm. It is optimize
 
 - **2.5D maturity:** current renderer composes scene cards and uses camera movement. It is not a fully rigged 3D/2.5D character animation system, and it does not create authentic Roblox gameplay footage.
 - **ROOK artwork:** uploaded images are used as reference/pose images. They are not automatically rigged. Supply approved ROOK artwork to avoid the geometric placeholder.
-- **Voice quality:** narration uses the Windows-installed SAPI voice. A natural studio-quality voice requires a separately selected voice provider or licensed voice asset.
+- **Voice acting:** the current audio engine still synthesizes the combined ROOK narration using one selected Windows SAPI voice. Supporting-character dialogue is stored as attributed performance direction, but is not yet separately voice-cast or lip-synced.
 - **Real-life stories:** generated drafts are not fact-checked. ROOK narrates as a storyteller and must not imply he witnessed a real event; verify sources, identities, dates, permissions and claims before publication.
 - **Online AI:** OpenRouter requires your own API key. Model availability and free quotas are controlled by the provider and are not guaranteed.
 - **YouTube:** requires a Google Cloud project, YouTube Data API v3 and a Desktop OAuth client JSON. Google API quota and consent-screen policies apply.
@@ -68,7 +69,7 @@ The studio opens at http://127.0.0.1:5173. API documentation is at http://127.0.
 ## First production workflow
 
 1. Create a project and describe the story concept.
-2. Generate a story draft. ROOK tells the story in first person throughout; edit the hook, narration and scene visual directions.
+2. Generate a complete ROOK-led mini-story. Review the cast bible, character dialogue, scene locations, actions, camera directions and sound cues. Edit the narration so it sounds natural aloud.
 3. Save and approve the script for production.
 4. Upload ROOK reference images in Character Studio.
 5. Generate a narration WAV and listen to it.

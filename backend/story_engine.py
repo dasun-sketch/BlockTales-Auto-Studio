@@ -4,12 +4,12 @@ import math, re
 ROOK_CAST = [
  {"id":"BT-001","name":"ROOK","role":"protagonist and first-person narrator","personality":"observant, funny under pressure, loyal, imperfect and emotionally honest","visual_identity":"white/silver messy hair, black hoodie with crimson emblem, charcoal pants, white sneakers","voice_direction":"natural young male conversational storyteller; intimate, expressive, never robotic"},
  {"id":"BT-002","name":"MILO","role":"ROOK's best friend","personality":"confident, funny, impulsive, loyal, hides worry behind jokes","visual_identity":"blocky Roblox teenager, warm brown hair, teal zip-up jacket, dark trousers, white trainers","voice_direction":"brighter young male voice, quick timing and playful reactions"},
- {"id":"BT-003","name":"JAYDEN","role":"neighbour and source of conflict","personality":"charming in public, defensive when questioned, desperate to protect his reputation","visual_identity":"blocky Roblox teenager, dark curls, red varsity jacket, black jeans","voice_direction":"smooth casual young male voice, becomes tense when cornered"},
- {"id":"BT-004","name":"MRS. PARKER","role":"adult neighbour who knows more than she says","personality":"direct, observant, protective of the neighbourhood","visual_identity":"middle-aged Roblox woman avatar, short auburn hair, beige cardigan and dark skirt","voice_direction":"warm mature female voice, firm and grounded"}
+ {"id":"BT-003","name":"JAYDEN","role":"classmate whose assumptions cause conflict","personality":"popular, quick to judge, insecure about being embarrassed","visual_identity":"blocky Roblox teenager, dark curls, red varsity jacket, black jeans","voice_direction":"smooth casual young male voice, defensive when challenged"},
+ {"id":"BT-004","name":"MS. REED","role":"their class teacher","personality":"fair, perceptive, calm under pressure","visual_identity":"Roblox adult woman, dark bob haircut, blue blouse and charcoal trousers","voice_direction":"warm mature female voice, firm and grounded"}
 ]
 
 def _clean(value):
-    return re.sub(r"\\s+", " ", value or "").strip()
+    return re.sub(r"\s+", " ", value or "").strip()
 
 def _scene(position, beat, narration, location, action, camera, dialogue, sfx, duration, characters=None):
     return {"position":position,"beat":beat,"narration":narration,"visual":action,"location":location,
@@ -19,63 +19,63 @@ def _scene(position, beat, narration, location, action, camera, dialogue, sfx, d
             "movement":"natural character blocking, expressive reactions, cut on action","duration":duration}]}
 
 def build_story(title, concept, story_type="fiction"):
-    title = _clean(title) or "The House at the End of Maple Street"
-    subject = (_clean(concept) or "the abandoned house at the end of Maple Street").rstrip(".")
+    title = _clean(title) or "The Money Everyone Thought Milo Stole"
+    subject = (_clean(concept) or "the money everyone thought Milo stole").rstrip(".")
     if story_type == "real_life":
         lines = [
-          ("HOOK",f"In this town, everyone was talking about {subject}. I thought it was just another rumour, until I found the one detail nobody could explain."),
-          ("SETUP","I started checking where the story came from, who was actually involved, and what had been confirmed. The first version I heard left out something important."),
-          ("PROBLEM","The accounts did not all match. A dramatic post was being shared as fact, but the original information told a more complicated story."),
-          ("ESCALATION","I compared the available reporting and looked for the details that could be independently verified. Every time I thought I had the full picture, another gap appeared."),
-          ("TWIST","Then I found the detail that changed how I understood the story. It was documented, not just repeated in comments."),
-          ("CLIMAX","I put the confirmed timeline together and separated it from the claims that still had no reliable evidence."),
-          ("PAYOFF","So here's what actually holds up: the verified facts are already interesting enough. I am not going to invent the rest just to make the ending bigger.")
+          ("HOOK",f"In this town, everyone had an opinion about {subject}. But the first version I heard was missing a detail that changed the whole story."),
+          ("SETUP","I wanted to understand what had actually happened, so I went back to the original reports instead of repeating the posts everyone was sharing."),
+          ("PROBLEM","Some details were confirmed, but other claims came from people repeating what somebody else had said. The difference mattered more than I expected."),
+          ("ESCALATION","I compared the dates, checked who was being quoted, and separated direct evidence from speculation. The popular version was much simpler than the facts."),
+          ("TWIST","One verified detail changed the context. It did not prove every rumour wrong, but it showed why the first explanation was incomplete."),
+          ("CLIMAX","I rebuilt the timeline using only information that could be supported, and left the unanswered parts unanswered."),
+          ("PAYOFF","So that's what we can actually say. The confirmed story is worth understanding without adding details nobody can prove.")
         ]
-        disclaimer = "Real-life story narrated by ROOK as a storyteller, not an eyewitness. Verify all claims and sources before publication."
-        locations = ["Blocktown neighbourhood","ROOK's bedroom desk","town library","local street","community noticeboard","ROOK's desk","Blocktown street"]
-        actions = ["ROOK hears neighbours discussing the story and checks the original source on his phone.","ROOK opens articles and notes, comparing dates and names.","ROOK notices two versions of the same event contradict each other.","ROOK walks through town while reviewing reliable reports on his phone.","A close-up reveals a documented detail that changes the timeline.","ROOK organises confirmed facts and marks unverified claims separately.","ROOK puts his phone down and addresses the viewer with the verified conclusion."]
+        disclaimer = "Real-life topic retold by ROOK as a storyteller, not an eyewitness. Verify all claims and sources before publication."
+        locations = ["Blocktown neighbourhood street","ROOK's bedroom desk","town library","school library table","community noticeboard","ROOK's desk","Blocktown street"]
+        actions = ["ROOK hears neighbours discussing the topic while walking home.","ROOK checks original reporting on his phone at his desk.","ROOK compares two accounts and writes down the differences.","ROOK reads source material at a library table.","ROOK spots a documented detail that changes the context.","ROOK arranges confirmed facts into a clear timeline.","ROOK explains the supported conclusion directly to the viewer."]
         dialogue = [[] for _ in lines]
         cast = [ROOK_CAST[0]]
     else:
         lines = [
-          ("HOOK",f"In this town, everyone knew to stay away from {subject}. I thought people were exaggerating... until I saw my best friend walk straight inside."),
-          ("SETUP","I was supposed to meet Milo after school. We usually stopped at the corner shop, bought the cheapest snacks we could find, and argued about absolutely nothing. But that afternoon, he wasn't at our usual spot. I spotted his bike outside the old house instead."),
-          ("PROBLEM","I called him. No answer. Then I heard my phone buzz. It was a message from Milo: 'Don't tell anyone I'm here.' Before I could reply, the front door slowly opened by itself. I swear, I nearly dropped my phone."),
-          ("ESCALATION","I went in and found his backpack on the stairs, his shoes beside the kitchen door, and a half-finished drink on the table. It looked like someone had been expecting him. Then I heard footsteps upstairs. I called his name, but the footsteps stopped."),
-          ("TWIST","A woman stepped out of the hallway. It was Mrs. Parker, the neighbour who had supposedly moved away months ago. She looked at me and said, 'You're late. Milo has been waiting for you.' That was when I realised this wasn't a random visit. Milo had planned to come here."),
-          ("CLIMAX","I ran upstairs. Milo was locked in a bedroom, trying to force the window open. He told me Jayden had tricked him into coming here because he wanted the phone Milo had found. I grabbed a metal lamp, smashed the old door latch, and pulled him out just as Mrs. Parker started climbing the stairs."),
-          ("PAYOFF","We escaped through the back garden and ran all the way to the corner shop. I thought we were safe, until Milo showed me the phone. It had a video recorded inside that house... and I was in it. The weird part? The video was dated three days before I ever went there. So tell me how someone already knew I'd come.")
+          ("HOOK","At my school, everyone thought Milo had stolen the money for our class trip. I knew he hadn't—but I was the only person willing to say it."),
+          ("SETUP","The money had been in an envelope in Ms. Reed's classroom. By lunch, it was gone. There were thirty students in that room, but somehow everyone had already decided Milo was guilty. He'd been the last one near the teacher's desk."),
+          ("PROBLEM","Milo kept saying he hadn't touched it. Jayden laughed and asked why he was getting so defensive. I told him to shut up, which probably didn't help. Then Ms. Reed said if the money wasn't found by the end of the day, the trip would be cancelled."),
+          ("ESCALATION","I checked the classroom, the hallway and even the lost-property box. Milo barely spoke to me. When I finally caught up with him outside the canteen, he said, 'You believe them too, don't you?' I didn't know what to say. That hurt more than I expected."),
+          ("TWIST","After school, I went back to return a book. I noticed the envelope sticking out of a pile of worksheets on Ms. Reed's desk. It hadn't been stolen at all. Someone had collected the papers and accidentally carried it with them."),
+          ("CLIMAX","I ran to the staff room and found Ms. Reed checking the envelopes. The money was all there. Jayden went quiet when she told the class what happened. I expected Milo to make a huge scene, but he just picked up his bag and walked out."),
+          ("PAYOFF","I caught him by the school gate and apologised for not standing up for him sooner. He shrugged and said, 'You did eventually.' We still went on the trip. But the next time everyone starts blaming someone, I'm asking for proof first. And honestly, Jayden still owes Milo an apology.")
         ]
         disclaimer = "Original fictional story set in an everyday Roblox-style town. Characters and events are fictional."
-        locations = ["Maple Street after school","corner shop and quiet residential road","front porch of the old house","old house kitchen and staircase","upstairs hallway","locked bedroom","corner shop exterior at dusk"]
+        locations = ["Blocktown Secondary School classroom","school corridor at lunchtime","classroom doorway","school canteen courtyard","teacher's desk after school","school staff room and hallway","school gate at sunset"]
         actions = [
-          "Wide establishing view of an ordinary Roblox neighbourhood after school; ROOK spots MILO's bike outside the house everyone avoids.",
-          "ROOK waits by the corner shop, checks his phone and notices MILO's bike; show ordinary town life continuing around him.",
-          "Phone close-up shows MILO's warning text; the front door creaks open while ROOK hesitates on the porch.",
-          "ROOK enters the lived-in house, notices the abandoned backpack and drink, then slowly looks up as floorboards creak.",
-          "MRS. PARKER appears at the top of the stairs; ROOK freezes as she reveals MILO expected him.",
-          "ROOK finds MILO behind a locked bedroom door, breaks the latch with a lamp and escapes with him through the back garden.",
-          "The friends catch their breath outside the corner shop; MILO shows ROOK the old video with a date that makes no sense."
+          "ROOK stands beside MILO as classmates whisper and point across an ordinary classroom.",
+          "Students pack their bags while ROOK notices the empty place where the class-trip envelope had been.",
+          "JAYDEN challenges MILO in front of classmates; ROOK steps between them.",
+          "ROOK searches the corridor and lost-property shelf, then finds MILO sitting alone outside the canteen.",
+          "ROOK returns a library book and spots a familiar envelope beneath a stack of worksheets.",
+          "ROOK rushes into the staff room as MS. REED checks the recovered class-trip money.",
+          "ROOK catches MILO at the school gate; the two friends walk home together as the school day ends."
         ]
         dialogue = [
           [],
-          [{"speaker_id":"BT-002","speaker":"MILO","line":"Don't tell anyone I'm here.","emotion":"urgent"}],
-          [{"speaker_id":"BT-001","speaker":"ROOK","line":"Milo? Mate, what are you doing in there?","emotion":"worried"}],
-          [{"speaker_id":"BT-001","speaker":"ROOK","line":"Milo? I'm coming upstairs.","emotion":"cautious"}],
-          [{"speaker_id":"BT-004","speaker":"MRS. PARKER","line":"You're late. Milo has been waiting for you.","emotion":"calm"}],
-          [{"speaker_id":"BT-002","speaker":"MILO","line":"Jayden sent me here. He wants the phone. Just get me out!","emotion":"panicked"},{"speaker_id":"BT-001","speaker":"ROOK","line":"Move! We're leaving. Now!","emotion":"urgent"}],
-          [{"speaker_id":"BT-002","speaker":"MILO","line":"That video was recorded three days ago. Look at who's standing behind you.","emotion":"shaken"}]
+          [{"speaker_id":"BT-003","speaker":"JAYDEN","line":"Funny how Milo was the last one at the desk.","emotion":"accusing"}],
+          [{"speaker_id":"BT-002","speaker":"MILO","line":"I didn't take anything. Why would I?","emotion":"hurt"},{"speaker_id":"BT-001","speaker":"ROOK","line":"Maybe stop accusing him when you don't know what happened.","emotion":"defensive"}],
+          [{"speaker_id":"BT-002","speaker":"MILO","line":"You believe them too, don't you?","emotion":"disappointed"}],
+          [{"speaker_id":"BT-001","speaker":"ROOK","line":"Wait... that's the envelope.","emotion":"surprised"}],
+          [{"speaker_id":"BT-004","speaker":"MS. REED","line":"It's all here. Nobody stole anything. We owe Milo an apology.","emotion":"relieved"}],
+          [{"speaker_id":"BT-001","speaker":"ROOK","line":"I should've stood up for you sooner. I'm sorry.","emotion":"sincere"},{"speaker_id":"BT-002","speaker":"MILO","line":"You did eventually. Just don't make me wait that long next time.","emotion":"forgiving"}]
         ]
         cast = ROOK_CAST
-    cameras = ["establishing wide then fast push-in","natural two-shot and phone insert","phone close-up then slow push toward doorway","tracking shot through interior with suspenseful reaction close-ups","low-angle reveal then ROOK reaction","handheld-style tracking and fast action cuts","wide two-shot then insert on phone screen"]
-    actions = locals().get("actions")
+    cameras = ["establishing wide then push-in on ROOK","natural classroom two-shot and insert","medium group shot then reaction close-up","tracking shot through school with quiet two-shot","close-up on envelope then ROOK reaction","quick tracking shot into staff room then group reaction","warm wide two-shot at school gate"]
     scenes=[]
     for i,(beat,line) in enumerate(lines):
         involved = ["BT-001"]
-        if i in (1,2,5,6) and story_type != "real_life": involved.append("BT-002")
-        if i == 4 and story_type != "real_life": involved.append("BT-004")
+        if story_type != "real_life" and i in (0,2,3,6): involved.append("BT-002")
+        if story_type != "real_life" and i in (1,2): involved.append("BT-003")
+        if story_type != "real_life" and i == 5: involved.append("BT-004")
         scenes.append(_scene(i+1,beat,line,locations[i],actions[i],cameras[i],dialogue[i],
-            ["street ambience","subtle room tone"] if i not in (2,5) else ["door creak","footsteps","impact"],
+            ["school ambience","distant students"] if i not in (4,5) else ["paper rustle","footsteps"],
             max(8,min(22,math.ceil(len(line.split())/2.35))),involved))
     scenes[0]["cast"]=cast
     scenes[0]["production_format"]="animated_roblox_story"

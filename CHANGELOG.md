@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+- Reworked story generation around original character-led Roblox mini-stories with ROOK as first-person narrator.
+- Added reusable ROOK/MILO/antagonist cast bible, character personality and visual identity descriptions, voice direction, scene locations, visible actions, camera framing, shot lists, attributed dialogue and sound-effect cues.
+- Added strict validation for first-person narration, cast metadata, story length and stageable scene actions.
+- Added cast bible and scene-by-scene storyboard review panels to Story Studio.
+- Documented current audio and visual production limitations accurately.
+
 ## 0.7.0
 - Added a subtle looping four-keyframe idle sway to procedural ROOK during scene playback.
 - Thumbnail generation now uses uploaded ROOK pose art when available, with the procedural stand-in as fallback.

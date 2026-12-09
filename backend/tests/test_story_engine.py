@@ -24,7 +24,7 @@ class StoryEngineTests(unittest.TestCase):
         scenes[2]["narration"]="He ran away."
         self.assertFalse(_has_rook_first_person(scenes))
     def test_online_requires_cast_and_stageable_scenes(self):
-        good={"cast":[{"id":"BT-001"},{"id":"BT-002"}],"scenes":[{"narration":"I saw it. "*20,"location":"town","action":"I ran."} for _ in range(6)]}
+        good={"hook":"In this town, everyone had a secret they were trying to hide.","cast":[{"id":"BT-001"},{"id":"BT-002"}],"scenes":[{"narration":"I saw it. "*20,"location":"town","action":"I ran."} for _ in range(7)]}
         self.assertTrue(_validate_story_payload(good))
         good["cast"]=[]
         self.assertFalse(_validate_story_payload(good))

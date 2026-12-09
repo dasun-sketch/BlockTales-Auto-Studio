@@ -19,7 +19,8 @@ A local-first production workspace for developing original Roblox-style animated
 - Pillow-based vertical scene composition with looping four-keyframe ROOK idle motion, camera movement, rights-aware imported gameplay clips assigned per scene (source clip audio is not used), one-click 1280×720 YouTube thumbnail generation, and FFmpeg H.264/AAC export.
 - Narration-aware scene timing and uniquely named export versions, so re-renders do not overwrite older files.
 - Persistent sequential render queue with job history, automatic recovery of interrupted jobs, pause/resume, retry for failed jobs, duplicate-render protection, and live FFmpeg progress.
-- Local footage library with source, creator, rights status, license and attribution records; only owned, permissioned or licensed clips can be assigned to scenes.\n- In-studio MP4 preview and export review before download or publishing.
+- Local footage library with source, creator, rights status, license and attribution records; only owned, permissioned or licensed clips can be assigned to scenes.
+- In-studio MP4 preview and export review before download or publishing.
 - Portable full-project backup download covering the SQLite database, exports and character assets; external credentials are intentionally excluded.
 - Safe ROOK asset replacement and per-slot deletion.
 - Story-based YouTube metadata drafts for editable titles, descriptions, hashtags and tags.
@@ -69,14 +70,16 @@ The studio opens at http://127.0.0.1:5173. API documentation is at http://127.0.
 ## First production workflow
 
 1. Create a project and describe the story concept.
-2. Generate a complete ROOK-led mini-story. Review the cast bible, character dialogue, scene locations, actions, camera directions and sound cues. Edit the narration so it sounds natural aloud.
+2. Generate a ROOK-led mini-story. Review the cast bible, dialogue, scene locations, actions, camera directions and sound cues. Edit the narration so it sounds natural aloud.
 3. Save and approve the script for production.
-4. Upload ROOK reference images in Character Studio.
-5. Generate a narration WAV and listen to it.
-6. Render one project directly in Video Studio, or add approved projects to a batch.
-7. In Batch Manager, queue approved projects. The persistent worker processes one video at a time.
-8. Review the exported MP4 before publishing.
-9. Connect YouTube and complete the separate upload approval flow.
+4. Import original or rights-cleared gameplay clips in Footage Library and record their source and rights details.
+5. Assign matching clips to scenes in Scene Studio. Unassigned scenes use procedural artwork.
+6. Upload ROOK reference images in Character Studio.
+7. Generate a narration WAV and listen to it.
+8. Render one project directly in Video Studio, or add approved projects to a batch.
+9. In Batch Manager, queue approved projects. The persistent worker processes one video at a time.
+10. Review the exported MP4 before publishing.
+11. Connect YouTube and complete the separate upload approval flow.
 
 See [Production workflow](docs/PRODUCTION_WORKFLOW.md) for the full checklist.
 
@@ -109,7 +112,9 @@ ffmpeg -version
 - Render working files: data/render_work/
 - MP4 exports: exports/
 - Standalone narration WAVs: exports/audio/
-- ROOK assets: assets/characters/rook/\n- Gameplay footage: assets/footage/
+- ROOK assets: assets/characters/rook/
+- Gameplay footage: assets/footage/
+- Gameplay footage: assets/footage/
 - OAuth credentials: secrets/ and data/
 
 Use Settings → Download full backup to create a portable archive. Keep .env and OAuth files private; they are not included in backups.

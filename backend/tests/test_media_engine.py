@@ -45,7 +45,7 @@ class MediaEngineTests(unittest.TestCase):
 
     def test_caption_chunks_split_narration_into_readable_groups(self):
         chunks = _caption_chunks("I opened the door and everyone in the hallway suddenly disappeared")
-        self.assertEqual([len(chunk.split()) for chunk in chunks], [6, 6, 1])
+        self.assertEqual([len(chunk.split()) for chunk in chunks], [6, 5])
 
     def test_caption_overlay_adds_visible_text_to_vertical_frame(self):
         with tempfile.TemporaryDirectory() as directory:

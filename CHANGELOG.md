@@ -4,7 +4,7 @@
 
 - Replaced the repeated offline fiction fallback with premise-aware seven-beat archetypes for mystery, competition, friendship/conflict and general premises.
 - Added a local footage library with source, creator, rights status, license and attribution metadata.
-- Added per-scene assignment of owned, permissioned or licensed clips and a lightweight FFmpeg 9:16 crop/loop/trim path.
+- Added per-scene assignment of owned, permissioned or licensed clips and a lightweight FFmpeg 9:16 crop/loop/trim path.\n- Added narration-derived, scene-synced burned-in captions with high-contrast styling.
 - Added a Footage Library UI and scene-level gameplay clip selector.
 - Added tests for footage listing, local-path privacy, assigned-asset deletion protection and unassigned-asset deletion.
 - Added original BlockTales production skills for reference analysis, shot direction, 2.5D scene planning, footage rights and format presets.

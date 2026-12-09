@@ -166,6 +166,44 @@ local function setPose(actor,action,elapsed,intensity)
  elseif action=="SIT" then
   if lh then lh.Transform=CFrame.Angles(-1.25,0,0) end
   if rh then rh.Transform=CFrame.Angles(-1.25,0,0) end
+  if ls then ls.Transform=CFrame.Angles(0,0,-0.15) end
+  if rs then rs.Transform=CFrame.Angles(0,0,0.15) end
+ elseif action=="JUMP" then
+  if ls then ls.Transform=CFrame.Angles(0,0,-2.3) end
+  if rs then rs.Transform=CFrame.Angles(0,0,2.3) end
+  if lh then lh.Transform=CFrame.Angles(-0.55,0,0) end
+  if rh then rh.Transform=CFrame.Angles(0.55,0,0) end
+ elseif action=="FALL" then
+  if ls then ls.Transform=CFrame.Angles(0,0,-1.5) end
+  if rs then rs.Transform=CFrame.Angles(0,0,1.5) end
+  if lh then lh.Transform=CFrame.Angles(0.8,0,0) end
+  if rh then rh.Transform=CFrame.Angles(-0.8,0,0) end
+  if neck then neck.Transform=CFrame.Angles(0.5,0,0) end
+ elseif action=="HUG" then
+  if ls then ls.Transform=CFrame.Angles(-0.35,0,-1.05) end
+  if rs then rs.Transform=CFrame.Angles(-0.35,0,1.05) end
+ elseif action=="PICK_UP" or action=="OPEN" then
+  if ls then ls.Transform=CFrame.Angles(-1.0,0,-0.25) end
+  if rs then rs.Transform=CFrame.Angles(-1.0,0,0.25) end
+ elseif action=="LOOK" or action=="TURN" then
+  if neck then neck.Transform=CFrame.Angles(0,math.sin(phase*0.35)*0.5,0) end
+ elseif action=="SHRUG" then
+  if ls then ls.Transform=CFrame.Angles(0,0,-1.1) end
+  if rs then rs.Transform=CFrame.Angles(0,0,1.1) end
+ elseif action=="DODGE" then
+  if ls then ls.Transform=CFrame.Angles(-0.8,0,-0.65) end
+  if rs then rs.Transform=CFrame.Angles(-0.8,0,0.65) end
+  if neck then neck.Transform=CFrame.Angles(0,0,0.35) end
+ elseif action=="LAUGH" then
+  if ls then ls.Transform=CFrame.Angles(math.sin(phase)*0.2,0,-0.25) end
+  if rs then rs.Transform=CFrame.Angles(-math.sin(phase)*0.2,0,0.25) end
+  if neck then neck.Transform=CFrame.Angles(math.sin(phase)*0.12,0,0) end
+ elseif action=="FEAR" then
+  if ls then ls.Transform=CFrame.Angles(0,0,-1.4) end
+  if rs then rs.Transform=CFrame.Angles(0,0,1.4) end
+  if neck then neck.Transform=CFrame.Angles(-0.18,0,0) end
+ elseif action=="STAND" then
+  if neck then neck.Transform=CFrame.Angles(-0.08,0,0) end
  else
   if ls then ls.Transform=CFrame.Angles(math.sin(phase)*0.035,0,0.05) end
   if rs then rs.Transform=CFrame.Angles(-math.sin(phase)*0.035,0,-0.05) end
@@ -219,6 +257,7 @@ for _,scene in ipairs(scenes) do
   local focusActor=mainActor
   local target=shotCFrame(focusActor,shot)
   local move=shot.camera_action or "LOCKED"
+  local seconds=math.max(0.5,math.min(8,shot.duration_seconds or duration))
   local tracking=nil
   if move=="LOCKED" then
    camera.CFrame=target
@@ -227,11 +266,21 @@ for _,scene in ipairs(scenes) do
    tracking=RunService.RenderStepped:Connect(function()
     camera.CFrame=shotCFrame(focusActor,shot)
    end)
+  elseif move=="PAN" or move=="TILT" or move=="ORBIT" then
+   local start=target
+   local finish=target
+   if move=="PAN" then finish=target*CFrame.new(8,0,0)
+   elseif move=="TILT" then finish=target*CFrame.new(0,5,0)
+   else finish=CFrame.lookAt(target.Position+Vector3.new(12,2,12),focusActor and focusActor:GetPivot().Position or target.Position) end
+   camera.CFrame=start
+   TweenService:Create(camera,TweenInfo.new(seconds,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{CFrame=finish}):Play()
   else
-   local seconds=math.max(0.5,math.min(8,shot.duration_seconds or duration))
-   TweenService:Create(camera,TweenInfo.new(math.min(1.5,seconds*0.3),Enum.EasingStyle.Sine,Enum.EasingDirection.Out),{CFrame=target}):Play()
+   local finish=target
+   if move=="PUSH_IN" then camera.CFrame=target*CFrame.new(0,0,8)
+   elseif move=="PULL_OUT" then camera.CFrame=target*CFrame.new(0,0,-8) end
+   TweenService:Create(camera,TweenInfo.new(math.min(1.5,seconds*0.3),Enum.EasingStyle.Sine,Enum.EasingDirection.Out),{CFrame=finish}):Play()
   end
-  task.wait(math.max(0.5,shot.duration_seconds or duration))
+  task.wait(seconds)
   if tracking then tracking:Disconnect() end
  end
  connection:Disconnect()

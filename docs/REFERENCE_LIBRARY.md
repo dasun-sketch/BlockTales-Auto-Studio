@@ -41,3 +41,15 @@ Metadata is a snapshot and will change. The individual IDs, rather than channel 
 ## Notes
 
 The supplied references span short comedic/concept-driven Roblox stories, longer narrated stories, and Roblox animation. Do not force all of them into one template. Build separate format presets and choose the correct preset per project.
+
+## Upstream skills and tools reviewed
+
+These projects were inspected as workflow references. Their code is not copied wholesale into BlockTales; use their documented licenses and original repositories when adopting code.
+
+- [Anthropic webapp-testing](https://github.com/anthropics/skills/tree/main/skills/webapp-testing) — Playwright-based browser QA approach.
+- [AustinZ21 cinematic-skills](https://github.com/AustinZ21/cinematic-skills) — shot-director and still-to-film planning principles. Heavy depth-map/Blender routes are not the default on the target 8 GB integrated-graphics laptop.
+- [CloudAI-X threejs-skills](https://github.com/CloudAI-X/threejs-skills) — optional future browser-based 3D scene preview; not a required render dependency.
+- [JuneYaooo rea-video](https://github.com/JuneYaooo/rea-video) — reference-video reverse-engineering and timestamped shot-analysis workflow.
+- [bradautomates claude-video](https://github.com/bradautomates/claude-video) — URL/local-video frame and transcript extraction approach. Reference assets must not be reused without rights.
+
+The project-authored workflow adapted for BlockTales lives in skills/blocktales-production/.

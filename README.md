@@ -114,7 +114,6 @@ ffmpeg -version
 - Standalone narration WAVs: exports/audio/
 - ROOK assets: assets/characters/rook/
 - Gameplay footage: assets/footage/
-- Gameplay footage: assets/footage/
 - OAuth credentials: secrets/ and data/
 
 Use Settings → Download full backup to create a portable archive. Keep .env and OAuth files private; they are not included in backups.

@@ -35,7 +35,7 @@ BlockTales now includes an optional local Roblox Studio plugin that reads a save
 - Setup and limitations: [Roblox Studio bridge](docs/ROBLOX_STUDIO_BRIDGE.md)
 - Local manifest API: `GET /api/roblox/manifest/{project_id}`
 
-**Important:** this is a scene-generation preview, not yet a complete automatic MP4 capture pipeline. It does not yet auto-start Studio, animate fully rigged characters, capture the game viewport, or feed a Roblox recording into FFmpeg. The existing FFmpeg renderer remains the finished-video path until the Studio capture bridge is implemented and tested.
+**Capture bridge:** `tools/roblox_capture.py` captures the separate Roblox Play Solo client on Windows through FFmpeg `gdigrab`; `POST /api/projects/{project_id}/roblox-capture` then adds the saved narration, scene-synced captions, portrait crop and final MP4 export. See [Roblox capture workflow](docs/ROBLOX_CAPTURE.md). Studio scene generation and starting Play Solo still require user interaction, and the capture helper has not yet been runtime-tested on the target laptop. Characters remain lightweight block rigs with camera-led staging rather than polished R15 animation.
 
 ## Important production boundaries
 

@@ -40,7 +40,7 @@ def build_story(title, concept, story_type="fiction"):
         lower = subject.lower()
         if any(word in lower for word in ("door", "secret", "hidden", "mystery", "mysterious", "disappear", "missing room")):
             lines = [
-              ("HOOK",f"At my school, I found {subject}. The strange part wasn't that it was hidden. Someone had written my name on the other side."),
+              ("HOOK",f"At my school, the whole mystery started with one thing: {subject}. The strange part was that someone had written my name on the other side."),
               ("SETUP","I showed Milo after the final bell. He laughed and said it was probably an old storage space, but the handle was warm and we could hear a phone ringing behind it."),
               ("PROBLEM","Before I could open it, Jayden appeared and told us the room had been sealed for years. He said students who went inside always got blamed when something went missing. That was a pretty specific warning."),
               ("ESCALATION","Milo wanted to leave. I wanted answers. We checked the hallway noticeboard, found an old photograph of the same doorway, and noticed one student had been carefully cut out of the picture."),
@@ -63,7 +63,7 @@ def build_story(title, concept, story_type="fiction"):
             disclaimer = "Original fictional mystery set in a Roblox-style school. Characters and events are fictional."
         elif any(word in lower for word in ("rank", "competition", "contest", "challenge", "tournament", "last place", "worst")):
             lines = [
-              ("HOOK",f"I thought {subject} would be my chance to prove everyone wrong. Instead, I got the lowest score in the entire school."),
+              ("HOOK",f"The whole school was talking about this: {subject}. I thought it would be my chance to prove everyone wrong. Instead, I got the lowest score in the entire school."),
               ("SETUP","Everyone laughed when the results went up. Milo tried to cheer me up, but Jayden had already posted the ranking on the classroom board with my name circled in red."),
               ("PROBLEM","I wanted to quit before the final round. Ms. Reed told me the score was not the same thing as my ability, but I was too embarrassed to listen. I decided I would win by doing something nobody expected."),
               ("ESCALATION","I practised every afternoon and copied the techniques of the top students. The more I copied them, the worse I performed. Milo finally asked why I was trying to become someone else."),
@@ -86,7 +86,7 @@ def build_story(title, concept, story_type="fiction"):
             disclaimer = "Original fictional school competition story. Characters and events are fictional."
         elif any(word in lower for word in ("stole", "stolen", "money", "betray", "betrayed", "accused", "blamed", "friend")):
             lines = [
-              ("HOOK",f"Everyone blamed my best friend after {subject}. I knew there was more to the story, but I waited too long to defend him."),
+              ("HOOK",f"Everyone blamed my best friend after this: {subject}. I knew there was more to the story, but I waited too long to defend him."),
               ("SETUP","By lunchtime, the whole school had picked a side. Milo kept saying he had done nothing, while Jayden repeated the same accusation every time someone asked."),
               ("PROBLEM","I wanted to believe Milo, but the evidence looked bad. Ms. Reed gave us until the end of the day to find out what really happened or the class event would be cancelled."),
               ("ESCALATION","I checked the classroom, the corridor and the lost-property shelf. Milo finally asked if I believed everyone else more than I believed him. I had no answer, and that hurt more than the accusation."),
@@ -109,7 +109,7 @@ def build_story(title, concept, story_type="fiction"):
             disclaimer = "Original fictional friendship drama set in a Roblox-style town. Characters and events are fictional."
         else:
             lines = [
-              ("HOOK",f"I thought {subject} would be harmless. Then one small detail turned our whole neighbourhood against each other."),
+              ("HOOK",f"Our neighbourhood started arguing about one thing: {subject}. I thought it would be harmless, until one small detail changed everything."),
               ("SETUP","At first, everyone treated it like a joke. Milo made fun of my theory, Jayden said I was overthinking it, and I nearly dropped the whole thing."),
               ("PROBLEM","But the same strange detail kept appearing in places where it should not have been. When I asked people about it, their answers did not match."),
               ("ESCALATION","I followed the clues through the neighbourhood and asked the people who were actually involved. Each answer made the situation more confusing, and Milo started to think I was wasting everyone's time."),

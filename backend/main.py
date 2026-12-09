@@ -25,6 +25,7 @@ from backend.ai_provider import generate_with_openrouter, is_configured as openr
 from backend.media_engine import EXPORT_DIR, find_ffmpeg, render_short, synthesize_voice, list_voice_options, create_thumbnail
 from backend.story_engine import build_story, validate_story
 from backend.youtube_service import credentials_status, connect_youtube, save_client_secret, upload_video as youtube_upload
+from backend.roblox_media import finalize_roblox_capture
 from backend.queue_worker import (
     enqueue_batch_jobs, pause_batch_jobs, resume_batch_jobs, retry_render_job,
     queue_snapshot, start_worker, stop_worker,
@@ -745,6 +746,96 @@ def get_settings():
         "capabilities": {"local_story_templates": True, "openrouter_configured": openrouter_configured(), "windows_sapi_voice": True,
                          "ffmpeg_render": bool(find_ffmpeg()), "persistent_render_queue": True, "youtube_upload": credentials_status()["connected"]},
     }
+
+
+@app.get("/api/roblox/manifest/{project_id}")
+def roblox_manifest(project_id: int):
+    """Return a compact, validated scene manifest for the official Studio plugin."""
+    with get_connection() as db:
+        project = _project_or_404(db, project_id)
+        script = _get_script(db, project_id)
+    if not script:
+        raise HTTPException(status_code=404, detail="Generate a story script before sending it to Roblox Studio.")
+    issues = validate_story(script)
+    if issues:
+        raise HTTPException(status_code=409, detail={"message": "The saved script is not ready for scene generation.", "issues": issues})
+    scenes = []
+    for index, scene in enumerate(script.get("scenes", []), start=1):
+        scenes.append({
+            "index": index,
+            "beat": str(scene.get("beat", f"Scene {index}"))[:40],
+            "location": str(scene.get("location", "Blocktown"))[:100],
+            "action": str(scene.get("action", scene.get("visual", "")))[:500],
+            "camera": str(scene.get("camera", "medium shot"))[:160],
+            "duration": max(3, min(18, int(scene.get("duration", 8) or 8))),
+            "characters": [str(value)[:24] for value in scene.get("characters", ["BT-001"])[:5]],
+            "narration": str(scene.get("narration", ""))[:1800],
+            "dialogue": scene.get("dialogue", [])[:8],
+        })
+    return {
+        "schema_version": 1,
+        "project_id": project_id,
+        "title": str(project["title"])[:120],
+        "narration": str(script.get("narration", ""))[:12000],
+        "cast": [
+            {"id": "BT-001", "name": "ROOK", "hair": "Institutional white", "shirt": "Really black", "accent": "Crimson"},
+            {"id": "BT-002", "name": "MILO", "hair": "Brown", "shirt": "Teal", "accent": "White"},
+            {"id": "BT-003", "name": "JAYDEN", "hair": "Black", "shirt": "Really red", "accent": "Black"},
+            {"id": "BT-004", "name": "MS. REED", "hair": "Dark stone grey", "shirt": "Bright blue", "accent": "Dark stone grey"},
+        ],
+        "scenes": scenes,
+        "render_profile": {"width": 720, "height": 1280, "fps": 30},
+    }
+
+
+
+@app.post("/api/projects/{project_id}/roblox-capture")
+async def finish_roblox_capture(project_id: int, file: UploadFile = File(...)):
+    """Finish a Studio viewport capture with the saved narration and captions."""
+    with get_connection() as db:
+        project = _project_or_404(db, project_id)
+        script = _get_script(db, project_id)
+    if not script:
+        raise HTTPException(status_code=400, detail="Generate and save a story before importing a Roblox capture.")
+    if not file.filename or Path(file.filename).suffix.lower() not in {".mp4", ".mov", ".mkv"}:
+        raise HTTPException(status_code=415, detail="Upload a Roblox capture video (MP4, MOV, or MKV).")
+    raw_dir = ROOT_DIR / "data" / "roblox_captures"
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    raw_path = raw_dir / f"capture_{project_id}_{stamp}.mp4"
+    total = 0
+    try:
+        with raw_path.open("wb") as target:
+            while True:
+                chunk = await file.read(1024 * 1024)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > 400 * 1024 * 1024:
+                    raise HTTPException(status_code=413, detail="Capture exceeds the 400 MB upload limit.")
+                target.write(chunk)
+        with raw_path.open("rb") as source:
+            header = source.read(32)
+        if b"ftyp" not in header:
+            raise HTTPException(status_code=415, detail="The uploaded file is not a valid MP4 container.")
+        try:
+            result = finalize_roblox_capture(
+                project_id, raw_path, script["scenes"], script["narration"],
+                script.get("voice_id", ""), script.get("voice_rate", 172),
+                script.get("voice_volume", 0.95),
+            )
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"Roblox video finishing failed: {exc}") from exc
+        with get_connection() as db:
+            db.execute(
+                "INSERT INTO exports(project_id,file_name,file_path,size_bytes,width,height,fps) VALUES(?,?,?,?,?,?,?)",
+                (project_id, result["file_name"], result["video_path"], result["size_bytes"],
+                 result["width"], result["height"], result["fps"]),
+            )
+        return {"status": "finished", **result, "download_url": f"/api/exports/{result['file_name']}"}
+    finally:
+        raw_path.unlink(missing_ok=True)
+        await file.close()
 
 
 @app.get("/api/capabilities")

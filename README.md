@@ -27,6 +27,16 @@ A local-first production workspace for developing original Roblox-style animated
 - Separate production approval and publishing approval. No automatic public upload.
 - GitHub Actions checks for backend tests and frontend production build.
 
+## Roblox Studio scene generation (experimental)
+
+BlockTales now includes an optional local Roblox Studio plugin that reads a saved story manifest and builds staged 3D block-world scenes for each beat. It creates simple cast stand-ins, location dressing, scene labels, camera anchors and a Play Solo camera sequence.
+
+- Plugin source: `roblox-plugin/BlockTalesSceneBuilder.plugin.lua`
+- Setup and limitations: [Roblox Studio bridge](docs/ROBLOX_STUDIO_BRIDGE.md)
+- Local manifest API: `GET /api/roblox/manifest/{project_id}`
+
+**Capture bridge:** `tools/roblox_capture.py` captures the separate Roblox Play Solo client on Windows through FFmpeg `gdigrab`; `POST /api/projects/{project_id}/roblox-capture` then adds the saved narration, scene-synced captions, portrait crop and final MP4 export. See [Roblox capture workflow](docs/ROBLOX_CAPTURE.md). Studio scene generation and starting Play Solo still require user interaction, and the capture helper has not yet been runtime-tested on the target laptop. Characters remain lightweight block rigs with camera-led staging rather than polished R15 animation.
+
 ## Important production boundaries
 
 This is a functioning creator studio, not a cloud rendering farm. It is optimized for one local render at a time to avoid overwhelming lower-spec laptops.

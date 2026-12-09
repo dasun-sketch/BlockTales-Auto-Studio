@@ -266,18 +266,26 @@ for _,scene in ipairs(scenes) do
    tracking=RunService.RenderStepped:Connect(function()
     camera.CFrame=shotCFrame(focusActor,shot)
    end)
-  elseif move=="PAN" or move=="TILT" or move=="ORBIT" then
-   local start=target
+  elseif move=="ORBIT" then
+   local began=os.clock()
+   tracking=RunService.RenderStepped:Connect(function()
+    local t=math.clamp((os.clock()-began)/seconds,0,1)
+    local pivot=focusActor and focusActor:GetPivot().Position or target.Position
+    local angle=t*math.rad(48)
+    local radius=18
+    local position=pivot+Vector3.new(math.sin(angle)*radius,5,math.cos(angle)*radius)
+    camera.CFrame=CFrame.lookAt(position,pivot+Vector3.new(0,2,0))
+   end)
+  elseif move=="PAN" or move=="TILT" then
    local finish=target
    if move=="PAN" then finish=target*CFrame.new(8,0,0)
-   elseif move=="TILT" then finish=target*CFrame.new(0,5,0)
-   else finish=CFrame.lookAt(target.Position+Vector3.new(12,2,12),focusActor and focusActor:GetPivot().Position or target.Position) end
-   camera.CFrame=start
+   elseif move=="TILT" then finish=target*CFrame.new(0,5,0) end
+   camera.CFrame=target
    TweenService:Create(camera,TweenInfo.new(seconds,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{CFrame=finish}):Play()
   else
    local finish=target
-   if move=="PUSH_IN" then camera.CFrame=target*CFrame.new(0,0,8)
-   elseif move=="PULL_OUT" then camera.CFrame=target*CFrame.new(0,0,-8) end
+   if move=="PUSH_IN" then camera.CFrame=target*CFrame.new(0,0,-8)
+   elseif move=="PULL_OUT" then camera.CFrame=target*CFrame.new(0,0,8) end
    TweenService:Create(camera,TweenInfo.new(math.min(1.5,seconds*0.3),Enum.EasingStyle.Sine,Enum.EasingDirection.Out),{CFrame=finish}):Play()
   end
   task.wait(seconds)

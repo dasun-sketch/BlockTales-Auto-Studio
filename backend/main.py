@@ -25,6 +25,7 @@ from backend.ai_provider import generate_with_openrouter, is_configured as openr
 from backend.media_engine import EXPORT_DIR, find_ffmpeg, render_short, synthesize_voice, list_voice_options, create_thumbnail
 from backend.story_engine import build_story, validate_story
 from backend.youtube_service import credentials_status, connect_youtube, save_client_secret, upload_video as youtube_upload
+from backend.roblox_media import finalize_roblox_capture
 from backend.queue_worker import (
     enqueue_batch_jobs, pause_batch_jobs, resume_batch_jobs, retry_render_job,
     queue_snapshot, start_worker, stop_worker,
@@ -785,6 +786,56 @@ def roblox_manifest(project_id: int):
         "scenes": scenes,
         "render_profile": {"width": 720, "height": 1280, "fps": 30},
     }
+
+
+
+@app.post("/api/projects/{project_id}/roblox-capture")
+async def finish_roblox_capture(project_id: int, file: UploadFile = File(...)):
+    """Finish a Studio viewport capture with the saved narration and captions."""
+    with get_connection() as db:
+        project = _project_or_404(db, project_id)
+        script = _get_script(db, project_id)
+    if not script:
+        raise HTTPException(status_code=400, detail="Generate and save a story before importing a Roblox capture.")
+    if not file.filename or Path(file.filename).suffix.lower() not in {".mp4", ".mov", ".mkv"}:
+        raise HTTPException(status_code=415, detail="Upload a Roblox capture video (MP4, MOV, or MKV).")
+    raw_dir = ROOT_DIR / "data" / "roblox_captures"
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    raw_path = raw_dir / f"capture_{project_id}_{stamp}.mp4"
+    total = 0
+    try:
+        with raw_path.open("wb") as target:
+            while True:
+                chunk = await file.read(1024 * 1024)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > 400 * 1024 * 1024:
+                    raise HTTPException(status_code=413, detail="Capture exceeds the 400 MB upload limit.")
+                target.write(chunk)
+        with raw_path.open("rb") as source:
+            header = source.read(32)
+        if b"ftyp" not in header:
+            raise HTTPException(status_code=415, detail="The uploaded file is not a valid MP4 container.")
+        try:
+            result = finalize_roblox_capture(
+                project_id, raw_path, script["scenes"], script["narration"],
+                script.get("voice_id", ""), script.get("voice_rate", 172),
+                script.get("voice_volume", 0.95),
+            )
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"Roblox video finishing failed: {exc}") from exc
+        with get_connection() as db:
+            db.execute(
+                "INSERT INTO exports(project_id,file_name,file_path,size_bytes,width,height,fps) VALUES(?,?,?,?,?,?,?)",
+                (project_id, result["file_name"], result["video_path"], result["size_bytes"],
+                 result["width"], result["height"], result["fps"]),
+            )
+        return {"status": "finished", **result, "download_url": f"/api/exports/{result['file_name']}"}
+    finally:
+        raw_path.unlink(missing_ok=True)
+        await file.close()
 
 
 @app.get("/api/capabilities")

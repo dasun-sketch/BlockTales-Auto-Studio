@@ -5,7 +5,7 @@ from typing import Any
 
 
 _ACTION_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("RUN", (r"\brun(?:ning)?\b", r"\brush(?:es|ed|ing)?\b", r"\brace(?:s|d|ing)?\b", r"\bsprint(?:s|ed|ing)?\b")),
+    ("RUN", (r"\b(?:run|runs|ran|running)\b", r"\brush(?:es|ed|ing)?\b", r"\brace(?:s|d|ing)?\b", r"\bsprint(?:s|ed|ing)?\b")),
     ("WALK", (r"\bwalk(?:s|ed|ing)?\b", r"\bapproach(?:es|ed|ing)?\b", r"\bfollow(?:s|ed|ing)?\b", r"\bstep(?:s|ped|ping)?\b")),
     ("SIT", (r"\bsit(?:s|ting)?\b", r"\bsat\b", r"\bseated\b")),
     ("STAND", (r"\bstand(?:s|ing)?\b", r"\bstood\b")),

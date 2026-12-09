@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops
 
-from backend.media_engine import HEIGHT, WIDTH, _caption_chunks, _draw_caption, create_scene_image
+from backend.media_engine import HEIGHT, WIDTH, _caption_chunks, _draw_caption, _split_narration_by_scene, create_scene_image
 
 
 class MediaEngineTests(unittest.TestCase):
@@ -46,6 +46,10 @@ class MediaEngineTests(unittest.TestCase):
     def test_caption_chunks_split_narration_into_readable_groups(self):
         chunks = _caption_chunks("I opened the door and everyone in the hallway suddenly disappeared")
         self.assertEqual([len(chunk.split()) for chunk in chunks], [6, 5])
+
+    def test_caption_text_is_split_from_final_narration(self):
+        scenes = _split_narration_by_scene("one two three four five six seven eight nine", [1, 2])
+        self.assertEqual(scenes, ["one two three", "four five six seven eight nine"])
 
     def test_caption_overlay_adds_visible_text_to_vertical_frame(self):
         with tempfile.TemporaryDirectory() as directory:

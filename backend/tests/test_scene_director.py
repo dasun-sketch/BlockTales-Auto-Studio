@@ -34,7 +34,7 @@ class SceneDirectorTests(unittest.TestCase):
         plan = compile_scene_director({
             "duration": 9,
             "characters": ["BT-001", "BT-002"],
-            "action": "ROOK panics, dodges the falling sign, then turns toward MILO and laughs.",
+            "action": "ROOK panics, dodges the sign, turns toward MILO, then laughs.",
             "camera": "wide tracking shot",
         })
         actions = [event["action"] for event in plan["actions"]]

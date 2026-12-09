@@ -68,6 +68,19 @@ def init_db() -> None:
                 fps INTEGER NOT NULL,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
+            CREATE TABLE IF NOT EXISTS footage_assets (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                file_name TEXT NOT NULL,
+                file_path TEXT NOT NULL,
+                source_url TEXT NOT NULL DEFAULT '',
+                creator TEXT NOT NULL DEFAULT '',
+                rights_status TEXT NOT NULL DEFAULT 'review',
+                license_name TEXT NOT NULL DEFAULT '',
+                license_url TEXT NOT NULL DEFAULT '',
+                attribution TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE INDEX IF NOT EXISTS idx_footage_created ON footage_assets(created_at DESC);
             CREATE TABLE IF NOT EXISTS published_videos (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 export_id INTEGER NOT NULL REFERENCES exports(id) ON DELETE CASCADE,

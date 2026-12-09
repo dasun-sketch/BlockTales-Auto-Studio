@@ -148,6 +148,11 @@ export default function App() {
         const result = await api(`/api/projects/${selectedId}/render`, {method:"POST"});
         setNotice(`Video exported: ${result.file_name} (${Math.round(result.size_bytes/1024)} KB)`);
         await refresh(); setSection("Video Studio");
+      } else if (kind === "produce") {
+        if (script && !(await saveScript())) return null;
+        const result = await api(`/api/projects/${selectedId}/produce`, {method:"POST"});
+        setNotice(`Complete Short exported: ${result.file_name} · ${result.width}×${result.height} · ${result.production_engine}`);
+        await refresh(); setSection("Video Studio");
       }
     } catch (e) { setNotice(e.message); return null; }
     finally { setBusy(""); }
@@ -244,7 +249,7 @@ export default function App() {
         {section==="Character Studio"&&<CharacterStudio onNotice={setNotice}/>}
         {section==="Scene Studio"&&<SceneStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} script={script} updateScene={updateScene} onSave={saveScript} busy={busy}/>}
         {section==="Voice Studio"&&<VoiceStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} script={script} setScript={setScript} onVoice={settings=>runAction("voice",settings)} busy={busy}/>}
-        {section==="Video Studio"&&<VideoStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} exportsList={exportsList} onRender={()=>runAction("render")} busy={busy} capabilities={capabilities}/>}
+        {section==="Video Studio"&&<VideoStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} exportsList={exportsList} onRender={()=>runAction("render")} onProduce={()=>runAction("produce")} busy={busy} capabilities={capabilities}/>}
         {section==="Roblox Studio"&&<RobloxStudio selectedProject={selectedProject} selectedId={selectedId} script={script} health={health} capabilities={capabilities}/>}
         {section==="Batch Manager"&&<BatchManager batches={batches} projects={projects} queue={queue} onCreate={()=>setModal("batch")} onAssign={assignProject} onRun={runBatch} onPause={id=>controlBatch(id,"pause")} onResume={id=>controlBatch(id,"resume")} onRetry={retryJob} busy={busy}/>}
         {section==="Publishing"&&<Publishing exportsList={exportsList}/>}
@@ -422,7 +427,7 @@ function VoiceStudio({projects,selectedId,setSelectedId,script,setScript,onVoice
     <Panel title="Before recording" subtitle="Quick narration checklist."><div className="pipeline">{["Proofread names and pronunciation","Keep sentences short and conversational","Listen to the generated WAV before rendering","For real events, verify facts before recording"].map((x,i)=><div className="pipeline-step" key={x}><div className="step-number">{i+1}</div><div><strong>{x}</strong></div></div>)}</div></Panel>
   </div>;
 }
-function VideoStudio({projects,selectedId,setSelectedId,exportsList,onRender,busy,capabilities}){
+function VideoStudio({projects,selectedId,setSelectedId,exportsList,onRender,onProduce,busy,capabilities}){
   const [previewId,setPreviewId]=useState("");
   const [thumbnail,setThumbnail]=useState(null);
   const [thumbnailBusy,setThumbnailBusy]=useState(false);

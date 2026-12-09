@@ -204,14 +204,14 @@ def render_keyframe(title: str, scene: dict[str, Any], scene_index: int, frame_i
                1.0 if len(actor_ids) < 3 else .82)
 
     # Scene slate and a story-specific location label.
-    draw.rectangle((0, 0, WIDTH, 84), fill=(10, 14, 20, 225))
+    draw.rectangle((0, 0, WIDTH, 84), fill=(10, 14, 20))
     draw.text((35, 26), f"BLOCKTALES  /  {str(scene.get('location', 'BLOCKTOWN')).upper()[:44]}", font=_font(17, True), fill=(226, 222, 213))
     draw.rectangle((0, 84, WIDTH, 89), fill=(196, 59, 67))
     # Caption plate remains in a safe lower-third zone.
     caption = str(scene.get("narration", "")).strip()
     lines = _fit_caption(draw, caption)
     plate = (28, 1010, 692, 1215)
-    draw.rounded_rectangle(plate, radius=18, fill=(9, 12, 17, 225), outline=(110, 115, 119, 140), width=2)
+    draw.rounded_rectangle(plate, radius=18, fill=(9, 12, 17), outline=(70, 75, 80), width=2)
     y = 1040
     for line in lines:
         draw.text((54, y), line, font=_font(26, True), fill=(250, 247, 239), stroke_width=1, stroke_fill=(10, 12, 15))

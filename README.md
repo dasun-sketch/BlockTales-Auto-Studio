@@ -13,10 +13,10 @@ A local-first production workspace for developing original Roblox-style animated
 - Hybrid story generation: optional OpenRouter model with premise-aware offline story archetypes for mystery, competition, friendship/conflict and general premises.
 - **First-person ROOK narration by default:** every story is told directly by ROOK using an "I / me / my" voice, like a personal Roblox story Short. Online drafts that drift into detached third-person narration are rejected in favour of the local first-person fallback.
 - Character-led story packages with a persistent cast bible, first-person ROOK narration, attributed character dialogue, scene locations/actions, camera directions, shot lists and sound-effect cues.
-- Hybrid online story writing validates the cast and stageable storyboard; offline fallback supplies a seven-beat mini-story template.
+- Hybrid online story writing validates the cast and stageable storyboard; offline fallback selects from premise-aware seven-beat story archetypes.
 - ROOK (BT-001) character reference library with one-step reference-sheet import (front, side, back, idle and action crops), transparent-background extraction, safe pose/expression replacement, plus a built-in procedural stand-in with beat-specific idle, surprised, angry and happy poses.
 - Selectable Windows SAPI narrator with per-project voice, speaking-rate and volume settings; voice choices are used for both WAV previews and final MP4 renders.
-- Pillow-based vertical scene composition with looping four-keyframe ROOK idle motion, camera movement, rights-aware imported gameplay clips assigned per scene, one-click 1280×720 YouTube thumbnail generation, and FFmpeg H.264/AAC export.
+- Pillow-based vertical scene composition with looping four-keyframe ROOK idle motion, camera movement, rights-aware imported gameplay clips assigned per scene (source clip audio is not used), one-click 1280×720 YouTube thumbnail generation, and FFmpeg H.264/AAC export.
 - Narration-aware scene timing and uniquely named export versions, so re-renders do not overwrite older files.
 - Persistent sequential render queue with job history, automatic recovery of interrupted jobs, pause/resume, retry for failed jobs, duplicate-render protection, and live FFmpeg progress.
 - Local footage library with source, creator, rights status, license and attribution records; only owned, permissioned or licensed clips can be assigned to scenes.\n- In-studio MP4 preview and export review before download or publishing.
@@ -82,7 +82,7 @@ See [Production workflow](docs/PRODUCTION_WORKFLOW.md) for the full checklist.
 
 ## Optional online story AI
 
-Open the .env file in the repository root and set your own OPENROUTER_API_KEY. OPENROUTER_MODEL defaults to openrouter/free. Leave the key blank to use the local first-person template generator. Online drafts are accepted only when each beat contains first-person narration. Never commit your .env file.
+Open the .env file in the repository root and set your own OPENROUTER_API_KEY. OPENROUTER_MODEL defaults to openrouter/free. Leave the key blank to use the local first-person premise-aware story archetypes. Online drafts are accepted only when each beat contains first-person narration. Never commit your .env file.
 
 ## YouTube publishing setup
 
@@ -109,7 +109,7 @@ ffmpeg -version
 - Render working files: data/render_work/
 - MP4 exports: exports/
 - Standalone narration WAVs: exports/audio/
-- ROOK assets: assets/characters/rook/
+- ROOK assets: assets/characters/rook/\n- Gameplay footage: assets/footage/
 - OAuth credentials: secrets/ and data/
 
 Use Settings → Download full backup to create a portable archive. Keep .env and OAuth files private; they are not included in backups.
@@ -122,7 +122,7 @@ Use Settings → Download full backup to create a portable archive. Keep .env an
 | Tagline | Every Block Has a Story. |
 | Mascot / narrator | ROOK · BT-001 |
 | Story POV | First person, told by ROOK |
-| Visual direction | Procedural block-world scene composition with camera movement |
+| Visual direction | Procedural 2.5D scene artwork or imported rights-cleared gameplay clips |
 | Story AI | Hybrid online + local fallback |
 | Narration | Windows SAPI |
 | Publishing | Explicit approval required |

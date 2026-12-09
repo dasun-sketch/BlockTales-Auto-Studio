@@ -1,10 +1,30 @@
 from __future__ import annotations
 """Capture a running Roblox Studio Play Solo client as a vertical MP4."""
-import argparse, ctypes, json, os, subprocess, time, urllib.request, urllib.error
+import argparse, ctypes, ctypes.wintypes as wintypes, json, os, subprocess, time, urllib.request, urllib.error
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-USER32 = ctypes.windll.user32 if os.name == "nt" else None
+USER32 = ctypes.WinDLL("user32", use_last_error=True) if os.name == "nt" else None
+
+if USER32 is not None:
+    # Declare Win32 signatures explicitly: ctypes' default c_int return type can
+    # truncate HWND values on 64-bit Windows.
+    USER32.IsWindowVisible.argtypes = [wintypes.HWND]
+    USER32.IsWindowVisible.restype = wintypes.BOOL
+    USER32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+    USER32.GetWindowTextLengthW.restype = ctypes.c_int
+    USER32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    USER32.GetWindowTextW.restype = ctypes.c_int
+    USER32.EnumWindows.argtypes = [ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM), wintypes.LPARAM]
+    USER32.EnumWindows.restype = wintypes.BOOL
+    USER32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+    USER32.ShowWindow.restype = wintypes.BOOL
+    USER32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT]
+    USER32.SetWindowPos.restype = wintypes.BOOL
+    USER32.SetForegroundWindow.argtypes = [wintypes.HWND]
+    USER32.SetForegroundWindow.restype = wintypes.BOOL
+    USER32.keybd_event.argtypes = [wintypes.BYTE, wintypes.BYTE, wintypes.DWORD, ctypes.c_size_t]
+    USER32.keybd_event.restype = None
 
 def get_manifest(api, project_id):
     req = urllib.request.Request(f"{api.rstrip('/')}/api/roblox/manifest/{project_id}", headers={"Accept":"application/json"})
@@ -17,7 +37,8 @@ def get_manifest(api, project_id):
 def windows():
     if USER32 is None: raise RuntimeError("Windows only.")
     found = []
-    @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+    callback_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    @callback_type
     def callback(hwnd, _):
         if not USER32.IsWindowVisible(hwnd): return True
         length = USER32.GetWindowTextLengthW(hwnd)

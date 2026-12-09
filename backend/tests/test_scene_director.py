@@ -54,6 +54,11 @@ class SceneDirectorTests(unittest.TestCase):
             [event["action"] for event in plan["actions"]],
             ["LAUGH", "RUN", "POINT"],
         )
+        for current, following in zip(plan["actions"], plan["actions"][1:]):
+            self.assertLessEqual(
+                current["start_seconds"] + current["duration_seconds"],
+                following["start_seconds"] + 0.01,
+            )
 
     def test_explicit_action_events_take_precedence(self):
         explicit = [{"actor_id": "BT-002", "action": "WAVE", "start_seconds": 1.0}]

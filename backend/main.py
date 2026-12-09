@@ -44,7 +44,7 @@ async def lifespan(_: FastAPI):
         stop_worker()
 
 
-app = FastAPI(title="BlockTales Auto Studio API", version="0.7.0",
+app = FastAPI(title="BlockTales Auto Studio API", version="0.8.0",
               description="Local-first Roblox Shorts production workspace.", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
@@ -110,7 +110,7 @@ def _get_script(db, project_id: int):
 
 @app.get("/")
 def root():
-    return {"name": "BlockTales Auto Studio API", "version": "0.7.0", "status": "online"}
+    return {"name": "BlockTales Auto Studio API", "version": "0.8.0", "status": "online"}
 
 
 @app.get("/api/health")
@@ -636,7 +636,7 @@ def get_footage_file(asset_id: int):
     if not path.is_file() or not path.is_relative_to(FOOTAGE_DIR.resolve()):
         raise HTTPException(status_code=404, detail="Footage file is missing.")
     media_type = ALLOWED_VIDEO_TYPES.get(path.suffix.lower(), "application/octet-stream")
-    return FileResponse(path, media_type=media_type, filename=row["file_name"])
+    return FileResponse(path, media_type=media_type)
 
 
 @app.delete("/api/footage/{asset_id}", status_code=204)
@@ -854,7 +854,8 @@ def get_settings():
         "mascot": {"name": "ROOK", "character_id": "BT-001", "assets_installed": any(CHARACTER_ASSET_DIR.glob("front.*")),
                    "renderer_note": "Procedural block-world scenes with uploaded ROOK pose overlays; skeletal rigging is not implemented."},
         "capabilities": {"local_story_templates": True, "openrouter_configured": openrouter_configured(), "windows_sapi_voice": True,
-                         "ffmpeg_render": bool(find_ffmpeg()), "persistent_render_queue": True, "youtube_upload": credentials_status()["connected"]},
+                         "ffmpeg_render": bool(find_ffmpeg()), "persistent_render_queue": True,
+                         "footage_library": True, "youtube_upload": credentials_status()["connected"]},
     }
 
 
@@ -862,4 +863,6 @@ def get_settings():
 def capabilities():
     return {"story_engine": "OpenRouter + local template fallback" if openrouter_configured() else "local templates (configure OPENROUTER_API_KEY for online AI)", "openrouter_configured": openrouter_configured(), "voice_engine": "Windows SAPI via pyttsx3",
             "ffmpeg": bool(find_ffmpeg()), "youtube_publishing": "connected" if credentials_status()["connected"] else "requires OAuth setup",
-            "rook_assets": "uploaded pose overlay (not rigged)" if any(CHARACTER_ASSET_DIR.glob("front.*")) else "procedural block-world placeholder", "render_queue": "persistent sequential worker", "network_required_for_core_story": False}
+            "rook_assets": "uploaded pose overlay (not rigged)" if any(CHARACTER_ASSET_DIR.glob("front.*")) else "procedural block-world placeholder",
+            "footage_library": "local rights-aware footage library with per-scene clip rendering",
+            "render_queue": "persistent sequential worker", "network_required_for_core_story": False}

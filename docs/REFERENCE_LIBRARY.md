@@ -53,3 +53,35 @@ These projects were inspected as workflow references. Their code is not copied w
 - [bradautomates claude-video](https://github.com/bradautomates/claude-video) — URL/local-video frame and transcript extraction approach. Reference assets must not be reused without rights.
 
 The project-authored workflow adapted for BlockTales lives in skills/blocktales-production/.
+
+## Performance snapshot from the supplied Shorts
+
+Public vidIQ metadata retrieved on 2026-12-09 (views and velocity are snapshots, not channel analytics):
+
+| Video ID | Views | Likes | Current VPH | Outlier vs channel |
+|---|---:|---:|---:|---:|
+| mIbhFweIa8s | 11.84M | 185K | 217 | 7.07× |
+| vYmRHtYpob4 | 5.93M | 300K | 25.4K | 37.6× |
+| oVdaSiCxZqU | 5.22M | 111K | 22.1K | 3.8× |
+| nC5t0Q08MZg | 13.72M | 271K | 16.7K | 1.78× |
+| y8XXLGHaGaM | 9.90M | 246K | 1.53K | 4.26× |
+| EwcvmXdPNjA | 855K | 20.6K | 18.6K | Not available |
+| cBVEdgrH-q4 | 41K | 744 | Not available | 4.75× |
+
+VPH is a point-in-time value and changes continuously. Outlier scores are relative to each video's channel baseline, not a prediction for a new channel. Public views do not reveal swipe-away rate or audience retention.
+
+## Detailed sample breakdown: playit — Everybody Is A Zombie But ME...
+
+[Open the reference Short](https://www.youtube.com/shorts/oVdaSiCxZqU) · 2:40 · metadata snapshot 5.22M views, 110.7K likes, 3.8× channel outlier.
+
+- **00:00–00:27 — premise and rule:** the protagonist wakes into a town-wide situation; a visible counter and a clear consequence establish the story immediately.
+- **00:27–00:45 — first adaptation:** the protagonist changes appearance and the story moves into a new setting with quick family-comedy beats.
+- **00:45–01:17 — escalating tests:** school and lunch sequences introduce new locations, recurring jokes and supporting characters.
+- **01:17–02:11 — pressure and plan:** the search intensifies, a near-exposure creates tension, and a simple plan produces a large visual payoff.
+- **02:11–02:39 — reveal and resolution:** the final reveal explains the apparent crisis and resolves the recurring rule.
+
+**Transferable techniques:** state the premise and stakes immediately; make each new scene change the situation; use one recurring visual indicator to track progress; build a final reveal that reinterprets earlier clues; pair energetic narration with short on-screen labels and event-matched sound effects.
+
+**Do not copy:** the zombie disguise premise, named characters, specific jokes, dialogue, scoreboard wording, ice-cream-truck solution or the source's exact scene order. BlockTales should create a different premise, characters, locations and resolution.
+
+This is a visual/story structure breakdown, not a retention report. It does not establish why viewers stayed or swiped.

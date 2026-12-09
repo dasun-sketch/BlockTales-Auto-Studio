@@ -105,7 +105,7 @@ def compile_scene_director(scene: dict[str, Any], cast: list[dict[str, Any]] | N
             shots.append({
                 "shot": int(shot.get("shot", index + 1) or index + 1),
                 "framing": _first_match(combined, _CAMERA_FRAMING_RULES) or "MEDIUM",
-                "camera_action": _first_match(movement or framing, _CAMERA_MOVE_RULES) or "LOCKED",
+                "camera_action": _first_match(movement, _CAMERA_MOVE_RULES) or _first_match(framing, _CAMERA_MOVE_RULES) or "LOCKED",
                 "subject_action": str(shot.get("action", action_text) or action_text)[:500],
                 "duration_seconds": max(0.5, min(30.0, float(shot.get("duration", duration) or duration))),
                 "hold_seconds": max(0.0, min(3.0, float(shot.get("hold", 0) or 0))),
@@ -120,6 +120,18 @@ def compile_scene_director(scene: dict[str, Any], cast: list[dict[str, Any]] | N
             "duration_seconds": round(duration, 2),
             "hold_seconds": 0.0,
         }]
+
+    # Keep the shot timeline inside the scene duration used by the capture helper.
+    total_shot_time = sum(item["duration_seconds"] for item in shots)
+    if total_shot_time > duration and total_shot_time > 0:
+        scale = duration / total_shot_time
+        for item in shots:
+            item["duration_seconds"] = round(max(0.5, item["duration_seconds"] * scale), 2)
+        adjusted_total = sum(item["duration_seconds"] for item in shots)
+        if adjusted_total > duration:
+            shots[-1]["duration_seconds"] = round(max(0.5, shots[-1]["duration_seconds"] - (adjusted_total - duration)), 2)
+    elif total_shot_time < duration:
+        shots[-1]["duration_seconds"] = round(shots[-1]["duration_seconds"] + (duration - total_shot_time), 2)
 
     return {
         "scene_id": str(scene.get("id", scene.get("position", "scene"))),

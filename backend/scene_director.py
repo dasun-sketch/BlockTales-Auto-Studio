@@ -74,20 +74,23 @@ def compile_scene_director(scene: dict[str, Any], cast: list[dict[str, Any]] | N
     else:
         source = action_text + " " + " ".join(str(item.get("line", "")) for item in dialogue if isinstance(item, dict))
         action_events = []
+        candidates: list[tuple[int, str, str]] = []
         for token, patterns in _ACTION_RULES:
-            match = next((re.search(pattern, source, re.IGNORECASE) for pattern in patterns if re.search(pattern, source, re.IGNORECASE)), None)
-            if match:
-                actor = actor_ids[min(len(action_events), len(actor_ids) - 1)]
-                action_events.append({
-                    "actor_id": actor,
-                    "action": token,
-                    "start_seconds": round(min(duration - 0.5, len(action_events) * 0.65), 2),
-                    "duration_seconds": round(max(0.8, min(2.8, duration / max(1, min(3, len(actor_ids))))), 2),
-                    "intensity": 1.0,
-                    "source_text": match.group(0),
-                })
-            if len(action_events) >= 4:
-                break
+            matches = [match for pattern in patterns for match in re.finditer(pattern, source, re.IGNORECASE)]
+            if matches:
+                match = min(matches, key=lambda item: item.start())
+                candidates.append((match.start(), token, match.group(0)))
+        candidates.sort(key=lambda item: item[0])
+        for sequence_index, (_, token, matched_text) in enumerate(candidates[:4]):
+            actor = actor_ids[min(sequence_index, len(actor_ids) - 1)]
+            action_events.append({
+                "actor_id": actor,
+                "action": token,
+                "start_seconds": round(min(duration - 0.5, sequence_index * 0.65), 2),
+                "duration_seconds": round(max(0.8, min(2.8, duration / max(1, min(3, len(actor_ids))))), 2),
+                "intensity": 1.0,
+                "source_text": matched_text,
+            })
         if not action_events:
             action_events.append({
                 "actor_id": actor_ids[0],

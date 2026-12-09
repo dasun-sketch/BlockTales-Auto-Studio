@@ -9,6 +9,16 @@ Working branch: `feat/production-ready-launch`
 
 The current repository is already a functioning local-first creator studio foundation: React/Vite UI, FastAPI backend, SQLite project library, hybrid story generation, character/scene planning, Windows SAPI narration, Pillow/FFmpeg MP4 rendering, sequential batch queue, export review, thumbnail generation, and YouTube OAuth upload with explicit approval.
 
+## 0.8.0 branch additions
+
+- Premise-aware offline fiction archetypes replace the repeated single-plot fallback.
+- Footage Library stores local clips with source, creator, rights, license and attribution metadata.
+- Scene Studio can assign owned, permissioned or licensed clips to scenes; FFmpeg crops/loops or trims them for vertical output.
+- Reference and production skill pack, format presets, OBS capture guide and Windows smoke-test checklist are included.
+- Batch queue validation now checks the saved story hook.
+
+GitHub Actions passed both backend unit tests and the frontend production build on code commit c5be8fc51ac95f0904f5b4fc212be68d81178416. Later documentation/skill updates are being rechecked. The Windows end-to-end render and YouTube OAuth flow remain untested on the target laptop.
+
 ## Launch blockers to verify
 
 - [ ] Actual local install succeeds on the target Windows 10 machine.
@@ -24,9 +34,9 @@ The current repository is already a functioning local-first creator studio found
 
 ## Important scope reality
 
-The baseline renderer is procedural Pillow imagery with a ROOK stand-in, four lightweight motion keyframes, camera movement and FFmpeg encoding. It does not capture Roblox gameplay, produce a fully rigged 3D animation, create independent character voices, or lip-sync dialogue. The current voice implementation uses one selected Windows SAPI voice for combined narration.
+The renderer combines procedural Pillow imagery with a ROOK stand-in, four lightweight motion keyframes, camera movement and optional imported gameplay clips. The footage library does not capture Roblox gameplay; the user must record or obtain rights-cleared clips. Assigned source audio is not mixed into the final export. The studio does not produce fully rigged 3D animation, independent character voices or lip sync. The current voice implementation uses one selected Windows SAPI voice for combined narration.
 
-A production-ready first release must not hide these limitations. The immediate practical goal is a reliable 2.5D story pipeline with a rights-cleared asset intake path, not a high-end 3D engine that overwhelms an 8 GB integrated-graphics laptop.
+A production-ready first release must not hide these limitations. See [Windows launch smoke test](WINDOWS_LAUNCH_SMOKE_TEST.md) for the required target-machine verification. The immediate practical goal is a reliable 2.5D story pipeline with a rights-cleared asset intake path, not a high-end 3D engine that overwhelms an 8 GB integrated-graphics laptop.
 
 ## Day-one release definition
 

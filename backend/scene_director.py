@@ -22,14 +22,17 @@ _ACTION_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("LOOK", (r"\blook(?:s|ed|ing)?\b", r"\bnotice(?:s|d|ing)?\b", r"\bspot(?:s|ted|ting)?\b", r"\bwatch(?:es|ed|ing)?\b", r"\bstare(?:s|d|ing)?\b")),
 )
 
-_CAMERA_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+_CAMERA_FRAMING_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("LOW_ANGLE", (r"\blow angle\b", r"\bworm.s.eye\b")),
     ("OVERHEAD", (r"\boverhead\b", r"\bbird.s.eye\b", r"\baerial\b")),
     ("OTS", (r"\bover.the.shoulder\b",)),
-    ("CLOSE_UP", (r"\bclose.?up\b", r"\bcloseup\b", r"\bzoom in\b", r"\bpunch in\b")),
+    ("CLOSE_UP", (r"\bclose.?up\b", r"\bcloseup\b")),
     ("WIDE", (r"\bwide\b", r"\bestablishing\b")),
+)
+
+_CAMERA_MOVE_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("TRACKING", (r"\btracking\b", r"\bfollow cam\b")),
-    ("PUSH_IN", (r"\bpush.?in\b", r"\bdolly in\b")),
+    ("PUSH_IN", (r"\bpush.?in\b", r"\bdolly in\b", r"\bzoom in\b", r"\bpunch in\b")),
     ("PULL_OUT", (r"\bpull.?out\b", r"\bdolly out\b")),
     ("PAN", (r"\bpan\b",)),
     ("TILT", (r"\btilt\b",)),
@@ -101,8 +104,8 @@ def compile_scene_director(scene: dict[str, Any], cast: list[dict[str, Any]] | N
             combined = framing + " " + movement
             shots.append({
                 "shot": int(shot.get("shot", index + 1) or index + 1),
-                "framing": framing[:120],
-                "camera_action": _first_match(combined, _CAMERA_RULES) or ("WIDE" if index == 0 else "MEDIUM"),
+                "framing": _first_match(combined, _CAMERA_FRAMING_RULES) or "MEDIUM",
+                "camera_action": _first_match(movement or framing, _CAMERA_MOVE_RULES) or "LOCKED",
                 "subject_action": str(shot.get("action", action_text) or action_text)[:500],
                 "duration_seconds": max(0.5, min(30.0, float(shot.get("duration", duration) or duration))),
                 "hold_seconds": max(0.0, min(3.0, float(shot.get("hold", 0) or 0))),
@@ -111,8 +114,8 @@ def compile_scene_director(scene: dict[str, Any], cast: list[dict[str, Any]] | N
         camera = str(scene.get("camera", "medium shot") or "medium shot")
         shots = [{
             "shot": 1,
-            "framing": camera[:120],
-            "camera_action": _first_match(camera, _CAMERA_RULES) or "MEDIUM",
+            "framing": _first_match(camera, _CAMERA_FRAMING_RULES) or "MEDIUM",
+            "camera_action": _first_match(camera, _CAMERA_MOVE_RULES) or "LOCKED",
             "subject_action": action_text[:500],
             "duration_seconds": round(duration, 2),
             "hold_seconds": 0.0,

@@ -35,6 +35,45 @@ def _font(size: int, bold: bool = False):
     return ImageFont.load_default()
 
 
+def _caption_chunks(text: str, max_words: int = 6) -> list[str]:
+    words = (text or "").split()
+    return [" ".join(words[index:index + max_words]) for index in range(0, len(words), max_words)]
+
+
+def _draw_caption(source: Path, caption: str, output: Path) -> Path:
+    """Burn one high-contrast, lower-third caption into a frame."""
+    with Image.open(source) as opened:
+        base = opened.convert("RGBA")
+    overlay = Image.new("RGBA", base.size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+    font = _font(34, bold=True)
+    wrapped = textwrap.fill(caption.strip(), width=28)
+    bounds = draw.multiline_textbbox(
+        (0, 0), wrapped, font=font, spacing=6, align="center", stroke_width=2
+    )
+    text_width = bounds[2] - bounds[0]
+    text_height = bounds[3] - bounds[1]
+    pad_x, pad_y = 24, 15
+    box_width = min(WIDTH - 56, text_width + pad_x * 2)
+    box_height = text_height + pad_y * 2
+    left = (WIDTH - box_width) // 2
+    top = 1000 - box_height // 2
+    draw.rounded_rectangle(
+        (left, top, left + box_width, top + box_height),
+        radius=18, fill=(0, 0, 0, 178)
+    )
+    draw.multiline_text(
+        (WIDTH // 2, top + box_height // 2), wrapped, font=font,
+        fill=(255, 255, 255, 255), anchor="mm", align="center", spacing=6,
+        stroke_width=2, stroke_fill=(0, 0, 0, 230)
+    )
+    output.parent.mkdir(parents=True, exist_ok=True)
+    Image.alpha_composite(base, overlay).convert("RGB").save(output, quality=91)
+    return output
+
+
+
+
 def _draw_rook(draw: ImageDraw.ImageDraw, cx: int, ground: int, pose: str = "idle"):
     """Procedural ROOK stand-in with a stable silhouette and beat-specific poses."""
     outline = (17, 19, 22)
@@ -404,8 +443,29 @@ def render_short(
     total_weight = sum(scene_weights) or len(scenes)
     entries = []
     footage_cache: dict[int, Path] = {}
+    caption_cache: dict[tuple[str, str], Path] = {}
+    caption_serial = 0
+
+    def append_captioned(frame: Path, frame_duration: float, elapsed: float,
+                         duration: float, chunks: list[str]) -> None:
+        nonlocal caption_serial
+        if chunks:
+            chunk_index = min(len(chunks) - 1, int((elapsed / max(duration, 0.01)) * len(chunks)))
+            caption = chunks[chunk_index]
+            cache_key = (str(frame), caption)
+            caption_frame = caption_cache.get(cache_key)
+            if caption_frame is None:
+                caption_serial += 1
+                caption_frame = work / "captioned" / f"caption_{caption_serial:06d}.jpg"
+                _draw_caption(frame, caption, caption_frame)
+                caption_cache[cache_key] = caption_frame
+            entries.append((caption_frame, frame_duration))
+        else:
+            entries.append((frame, frame_duration))
+
     for index, scene in enumerate(scenes):
         duration = max(2.0, audio_duration * scene_weights[index] / total_weight)
+        caption_chunks = _caption_chunks(scene.get("narration", ""))
         raw_asset_id = scene.get("footage_asset_id")
         if raw_asset_id not in (None, ""):
             try:
@@ -424,9 +484,7 @@ def render_short(
                     raise RuntimeError("The selected footage file is missing or outside the footage library.")
                 footage_cache[asset_id] = asset_path
 
-            # Convert only the assigned segment to lightweight 5 fps stills.
-            # This keeps the final compositor compatible with the existing low-RAM
-            # image-concat pipeline while allowing original gameplay footage.
+            # Convert assigned footage to low-cost still frames, then burn captions.
             frames_dir = work / f"scene_{index + 1:02d}_footage"
             shutil.rmtree(frames_dir, ignore_errors=True)
             frames_dir.mkdir(parents=True, exist_ok=True)
@@ -447,14 +505,16 @@ def render_short(
             if not footage_frames:
                 raise RuntimeError("The selected gameplay clip did not produce any usable frames.")
             remaining = duration
+            elapsed = 0.0
             for frame in footage_frames:
                 if remaining <= 0.001:
                     break
                 frame_duration = min(0.20, remaining)
-                entries.append((frame, frame_duration))
+                append_captioned(frame, frame_duration, elapsed, duration, caption_chunks)
                 remaining -= frame_duration
+                elapsed += frame_duration
             if remaining > 0.001:
-                entries.append((footage_frames[-1], remaining))
+                append_captioned(footage_frames[-1], remaining, elapsed, duration, caption_chunks)
         else:
             # Four lightweight character keyframes form a looping idle/breathing sway.
             # Reusing those frames in the concat list avoids repeatedly drawing the
@@ -465,13 +525,15 @@ def render_short(
                 create_scene_image(title, scene, index, frame, motion_frame=motion_frame)
                 keyframes.append(frame)
             remaining = duration
+            elapsed = 0.0
             while remaining > 0.001:
                 for frame in keyframes:
                     if remaining <= 0.001:
                         break
                     frame_duration = min(0.20, remaining)
-                    entries.append((frame, frame_duration))
+                    append_captioned(frame, frame_duration, elapsed, duration, caption_chunks)
                     remaining -= frame_duration
+                    elapsed += frame_duration
         report(18 + int(17 * (index + 1) / len(scenes)))
 
     concat = work / "concat.txt"

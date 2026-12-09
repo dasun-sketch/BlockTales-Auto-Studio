@@ -565,6 +565,7 @@ def list_footage_assets():
             continue
         item["size_bytes"] = path.stat().st_size
         item["download_url"] = f"/api/footage/{item['id']}/file"
+        item.pop("file_path", None)
         assets.append(item)
     return {"assets": assets, "count": len(assets)}
 

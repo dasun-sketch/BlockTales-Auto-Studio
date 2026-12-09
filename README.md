@@ -17,7 +17,7 @@ A local-first production workspace for developing original Roblox-style animated
 - ROOK (BT-001) character reference library with one-step reference-sheet import (front, side, back, idle and action crops), transparent-background extraction, safe pose/expression replacement, plus a built-in procedural stand-in with beat-specific idle, surprised, angry and happy poses.
 - Selectable Windows SAPI narrator with per-project voice, speaking-rate and volume settings; voice choices are used for both WAV previews and final MP4 renders.
 - Pillow-based vertical scene composition with looping four-keyframe ROOK idle motion, camera movement, rights-aware imported gameplay clips assigned per scene (source clip audio is not used), one-click 1280×720 YouTube thumbnail generation, and FFmpeg H.264/AAC export.
-- Narration-aware scene timing and uniquely named export versions, so re-renders do not overwrite older files.
+- Scene-synced auto captions burned into the video from the approved narration, narration-aware scene timing and uniquely named export versions.
 - Persistent sequential render queue with job history, automatic recovery of interrupted jobs, pause/resume, retry for failed jobs, duplicate-render protection, and live FFmpeg progress.
 - Local footage library with source, creator, rights status, license and attribution records; only owned, permissioned or licensed clips can be assigned to scenes.
 - In-studio MP4 preview and export review before download or publishing.

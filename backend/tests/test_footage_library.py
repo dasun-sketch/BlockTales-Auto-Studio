@@ -48,9 +48,10 @@ class FootageLibraryTests(unittest.TestCase):
 
     def test_assigned_asset_cannot_be_deleted(self):
         with database.get_connection() as db:
+            project_id = db.execute("INSERT INTO projects(title) VALUES(?)", ("Test project",)).lastrowid
             db.execute(
                 "INSERT INTO project_scripts(project_id,scenes_json) VALUES(?,?)",
-                (1, json.dumps([{"footage_asset_id": self.asset_id}])),
+                (project_id, json.dumps([{"footage_asset_id": self.asset_id}])),
             )
         with self.assertRaises(HTTPException) as raised:
             main.delete_footage_asset(self.asset_id)

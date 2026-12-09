@@ -219,12 +219,20 @@ for _,scene in ipairs(scenes) do
   local focusActor=mainActor
   local target=shotCFrame(focusActor,shot)
   local move=shot.camera_action or "LOCKED"
-  if move=="LOCKED" then camera.CFrame=target
+  local tracking=nil
+  if move=="LOCKED" then
+   camera.CFrame=target
+  elseif move=="TRACKING" then
+   camera.CFrame=target
+   tracking=RunService.RenderStepped:Connect(function()
+    camera.CFrame=shotCFrame(focusActor,shot)
+   end)
   else
    local seconds=math.max(0.5,math.min(8,shot.duration_seconds or duration))
    TweenService:Create(camera,TweenInfo.new(math.min(1.5,seconds*0.3),Enum.EasingStyle.Sine,Enum.EasingDirection.Out),{CFrame=target}):Play()
   end
   task.wait(math.max(0.5,shot.duration_seconds or duration))
+  if tracking then tracking:Disconnect() end
  end
  connection:Disconnect()
 end

@@ -23,7 +23,7 @@ _ACTION_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 
 _CAMERA_FRAMING_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("LOW_ANGLE", (r"\blow angle\b", r"\bworm.s.eye\b")),
+    ("LOW_ANGLE", (r"\blow[- ]angle\b", r"\bworm.s.eye\b")),
     ("OVERHEAD", (r"\boverhead\b", r"\bbird.s.eye\b", r"\baerial\b")),
     ("OTS", (r"\bover.the.shoulder\b",)),
     ("CLOSE_UP", (r"\bclose.?up\b", r"\bcloseup\b")),

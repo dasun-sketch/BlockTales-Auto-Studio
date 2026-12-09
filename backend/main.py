@@ -352,6 +352,20 @@ def list_exports():
     return [{**dict(row), "download_url": f"/api/exports/{row['file_name']}"} for row in rows]
 
 
+@app.post("/api/projects/{project_id}/produce")
+def produce_project(project_id: int):
+    """Generate a story when needed, then render it with the standalone cinematic engine."""
+    with get_connection() as db:
+        _project_or_404(db, project_id)
+        existing_script = _get_script(db, project_id)
+    generated = False
+    if existing_script is None:
+        generate_script(project_id)
+        generated = True
+    result = render_project(project_id)
+    return {**result, "story_generated": generated, "production_engine": "hybrid_2_5d"}
+
+
 @app.get("/api/metadata/exports/{export_id}")
 def suggest_export_metadata(export_id: int):
     with get_connection() as db:
@@ -739,11 +753,11 @@ def download_backup():
 def get_settings():
     return {
         "channel_name": "BlockTales", "tagline": "Every Block Has a Story.",
-        "visual_style": "procedural 2.5D-style scene composition", "story_ai": "hybrid", "publishing": "approval_required",
+        "visual_style": "hybrid Roblox cinematic 2.5D", "render_engine": "standalone local animated scene renderer", "story_ai": "hybrid", "publishing": "approval_required",
         "batch_size": 10, "export_width": 720, "export_height": 1280, "export_fps": 30,
         "processing": "persistent_sequential_queue",
         "mascot": {"name": "ROOK", "character_id": "BT-001", "assets_installed": any(CHARACTER_ASSET_DIR.glob("front.*")),
-                   "renderer_note": "Procedural block-world scenes with uploaded ROOK pose overlays; skeletal rigging is not implemented."},
+                   "renderer_note": "Standalone 2.5D scene renderer with location-specific environments, multi-character block avatars, procedural movement and camera motion; not Roblox gameplay capture."},
         "capabilities": {"local_story_templates": True, "openrouter_configured": openrouter_configured(), "windows_sapi_voice": True,
                          "ffmpeg_render": bool(find_ffmpeg()), "persistent_render_queue": True, "youtube_upload": credentials_status()["connected"]},
     }
@@ -852,4 +866,4 @@ async def finish_roblox_capture(project_id: int, file: UploadFile = File(...)):
 def capabilities():
     return {"story_engine": "OpenRouter + local template fallback" if openrouter_configured() else "local templates (configure OPENROUTER_API_KEY for online AI)", "openrouter_configured": openrouter_configured(), "voice_engine": "Windows SAPI via pyttsx3",
             "ffmpeg": bool(find_ffmpeg()), "youtube_publishing": "connected" if credentials_status()["connected"] else "requires OAuth setup",
-            "rook_assets": "uploaded pose overlay (not rigged)" if any(CHARACTER_ASSET_DIR.glob("front.*")) else "procedural block-world placeholder", "render_queue": "persistent sequential worker", "network_required_for_core_story": False}
+            "rook_assets": "optional uploaded ROOK reference overlays" if any(CHARACTER_ASSET_DIR.glob("front.*")) else "built-in procedural Roblox-style avatar", "render_queue": "persistent sequential worker", "network_required_for_core_story": False}

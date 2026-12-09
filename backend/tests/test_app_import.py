@@ -23,6 +23,8 @@ class AppImportTests(unittest.TestCase):
         self.assertIn("/api/queue/jobs/{job_id}/retry", routes)
         self.assertIn("/api/backup", routes)
         self.assertIn("/api/characters/rook/assets/{slot}", routes)
+        self.assertIn("/api/roblox/manifest/{project_id}", routes)
+        self.assertIn("/api/projects/{project_id}/roblox-capture", routes)
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@ class RobloxMediaTests(unittest.TestCase):
     def test_srt_timestamp_format(self):
         self.assertEqual(_stamp(0), "00:00:00,000")
         self.assertEqual(_stamp(61.234), "00:01:01,234")
-        self.assertEqual(_stamp(3661.999), "01:01:02,000")
+        self.assertEqual(_stamp(3661.999), "01:01:01,999")
 
 
 if __name__ == "__main__":

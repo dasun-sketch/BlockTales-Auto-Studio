@@ -61,10 +61,12 @@ local function makeR6(parent, actorId, actorName, position, palette)
     addMotor(joints,"RightHip",torso,rightLeg,CFrame.new(0.5,-1,0),CFrame.new(0,1,0))
     local hair=makePart(model,"Hair",Vector3.new(2.05,0.35,1.1),rootCF*CFrame.new(0,2.05,0),palette.hair,Enum.Material.SmoothPlastic,false)
     hair.Massless=true
+    local hairWeld=Instance.new("WeldConstraint"); hairWeld.Part0=head; hairWeld.Part1=hair; hairWeld.Parent=hair
     local face=Instance.new("Decal"); face.Name="face"; face.Face=Enum.NormalId.Front
     face.Texture="rbxasset://textures/face.png"; face.Parent=head
     local emblem=makePart(model,"ChestEmblem",Vector3.new(0.28,0.35,0.05),rootCF*CFrame.new(0,0.25,-0.53),palette.accent,Enum.Material.Neon,false)
     emblem.Massless=true
+    local emblemWeld=Instance.new("WeldConstraint"); emblemWeld.Part0=torso; emblemWeld.Part1=emblem; emblemWeld.Parent=emblem
     local hum=Instance.new("Humanoid"); hum.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.None
     hum.WalkSpeed=0; hum.JumpPower=0; hum.AutoRotate=false; hum.BreakJointsOnDeath=false; hum.Parent=model
     model.PrimaryPart=root

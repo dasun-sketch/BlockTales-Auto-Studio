@@ -19,6 +19,11 @@ _ACTION_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("CHEER", (r"\bcelebrat(?:e|es|ed|ing)\b", r"\bcheer(?:s|ed|ing)?\b", r"\bapplaud(?:s|ed|ing)?\b")),
     ("CRY", (r"\bcr(?:y|ies|ied|ying)\b", r"\bsob(?:s|bed|bing)?\b", r"\bweep(?:s|ing)?\b")),
     ("SHOCK", (r"\bshock(?:ed|s|ing)?\b", r"\bscream(?:s|ed|ing)?\b", r"\byell(?:s|ed|ing)?\b", r"\bshout(?:s|ed|ing)?\b", r"\bgasp(?:s|ed|ing)?\b")),
+    ("FEAR", (r"\bafraid\b", r"\bterrifi(?:ed|es|ying)\b", r"\bpanic(?:s|ked|king)?\b")),
+    ("LAUGH", (r"\blaugh(?:s|ed|ing)?\b", r"\bgiggl(?:e|es|ed|ing)\b")),
+    ("DODGE", (r"\bdodg(?:e|es|ed|ing)\b", r"\bevade(?:s|d|ing)?\b")),
+    ("SHRUG", (r"\bshrug(?:s|ged|ging)?\b",)),
+    ("TURN", (r"\bturn(?:s|ed|ing)?\b", r"\bspin(?:s|ning)?\b")),
     ("LOOK", (r"\blook(?:s|ed|ing)?\b", r"\bnotice(?:s|d|ing)?\b", r"\bspot(?:s|ted|ting)?\b", r"\bwatch(?:es|ed|ing)?\b", r"\bstare(?:s|d|ing)?\b")),
 )
 

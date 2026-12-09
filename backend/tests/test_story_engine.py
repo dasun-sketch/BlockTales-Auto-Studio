@@ -13,6 +13,19 @@ class StoryEngineTests(unittest.TestCase):
         self.assertTrue(all(s["location"] and s["action"] and s["camera"] for s in story["scenes"]))
         self.assertTrue(all("shots" in s and "dialogue" in s for s in story["scenes"]))
         self.assertEqual(validate_story(story),[])
+    def test_offline_generator_uses_the_supplied_premise(self):
+        secret=build_story("The Hidden Door","a hidden door appears under the school","fiction")
+        rank=build_story("Worst Rank","I got the worst rank in the school competition","fiction")
+        friend=build_story("The Rumour","my best friend was blamed for the missing money","fiction")
+        self.assertIn("hidden door appears under the school",secret["narration"].lower())
+        self.assertIn("worst rank in the school competition",rank["narration"].lower())
+        self.assertIn("best friend was blamed for the missing money",friend["narration"].lower())
+        self.assertNotEqual(secret["narration"],rank["narration"])
+        self.assertNotEqual(rank["narration"],friend["narration"])
+        self.assertEqual(validate_story(secret),[])
+        self.assertEqual(validate_story(rank),[])
+        self.assertEqual(validate_story(friend),[])
+
     def test_real_life_draft_has_warning(self):
         story=build_story("A true event","a rescue during a storm","real_life")
         self.assertIn("verify",story["disclaimer"].lower())

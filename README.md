@@ -16,7 +16,7 @@ A local-first production workspace for developing original Roblox-style animated
 - Hybrid online story writing validates the cast and stageable storyboard; offline fallback supplies a seven-beat mini-story template.
 - ROOK (BT-001) character reference library with one-step reference-sheet import (front, side, back, idle and action crops), transparent-background extraction, safe pose/expression replacement, plus a built-in procedural stand-in with beat-specific idle, surprised, angry and happy poses.
 - Selectable Windows SAPI narrator with per-project voice, speaking-rate and volume settings; voice choices are used for both WAV previews and final MP4 renders.
-- Pillow-based vertical scene composition with looping four-keyframe ROOK idle motion, camera movement, one-click 1280×720 YouTube thumbnail generation, and FFmpeg H.264/AAC export.
+- Standalone hybrid 2.5D animated scene renderer: location-specific school/home/forest/basement/library/town environments, multiple persistent Roblox-proportion cast avatars, procedural walk/run/jump movement, eight animated keyframes per scene, cinematic framing, narration captions and FFmpeg H.264/AAC export. No Roblox Studio window capture is required for the primary renderer.
 - Narration-aware scene timing and uniquely named export versions, so re-renders do not overwrite older files.
 - Persistent sequential render queue with job history, automatic recovery of interrupted jobs, pause/resume, retry for failed jobs, duplicate-render protection, and live FFmpeg progress.
 - In-studio MP4 preview and export review before download or publishing.
@@ -26,6 +26,16 @@ A local-first production workspace for developing original Roblox-style animated
 - YouTube Desktop OAuth connection, private/unlisted/public upload options, and private scheduled uploads.
 - Separate production approval and publishing approval. No automatic public upload.
 - GitHub Actions checks for backend tests and frontend production build.
+
+## Roblox Studio scene generation (experimental)
+
+BlockTales now includes an optional local Roblox Studio plugin that reads a saved story manifest and builds staged 3D block-world scenes for each beat. It creates simple cast stand-ins, location dressing, scene labels, camera anchors and a Play Solo camera sequence.
+
+- Plugin source: `roblox-plugin/BlockTalesSceneBuilder.plugin.lua`
+- Setup and limitations: [Roblox Studio bridge](docs/ROBLOX_STUDIO_BRIDGE.md)
+- Local manifest API: `GET /api/roblox/manifest/{project_id}`
+
+**Capture bridge:** `tools/roblox_capture.py` captures the separate Roblox Play Solo client on Windows through FFmpeg `gdigrab`; `POST /api/projects/{project_id}/roblox-capture` then adds the saved narration, scene-synced captions, portrait crop and final MP4 export. See [Roblox capture workflow](docs/ROBLOX_CAPTURE.md). Studio scene generation and starting Play Solo still require user interaction, and the capture helper has not yet been runtime-tested on the target laptop. Characters remain lightweight block rigs with camera-led staging rather than polished R15 animation.
 
 ## Important production boundaries
 
@@ -122,7 +132,7 @@ Use Settings → Download full backup to create a portable archive. Keep .env an
 | Tagline | Every Block Has a Story. |
 | Mascot / narrator | ROOK · BT-001 |
 | Story POV | First person, told by ROOK |
-| Visual direction | Procedural block-world scene composition with camera movement |
+| Visual direction | Hybrid Roblox-style 2.5D animated scenes |
 | Story AI | Hybrid online + local fallback |
 | Narration | Windows SAPI |
 | Publishing | Explicit approval required |

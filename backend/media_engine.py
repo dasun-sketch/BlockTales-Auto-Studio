@@ -13,6 +13,7 @@ from typing import Callable
 from PIL import Image, ImageDraw, ImageFont
 
 from backend.database import ROOT_DIR
+from backend.cinematic_renderer import render_keyframe
 
 
 EXPORT_DIR = ROOT_DIR / "exports"
@@ -404,22 +405,22 @@ def render_short(
     entries = []
     for index, scene in enumerate(scenes):
         duration = max(2.0, audio_duration * scene_weights[index] / total_weight)
-        # Four lightweight character keyframes form a looping idle/breathing sway.
-        # Reusing those frames in the concat list avoids repeatedly drawing the
-        # scene and keeps memory use low on integrated-graphics laptops.
+        # Eight distinct animated keyframes per scene create visible character
+        # movement and camera-blocking changes while keeping RAM use bounded.
+        # Frames are rendered and written one at a time for integrated-graphics PCs.
         keyframes = []
-        for motion_frame in range(4):
+        scene_payload = dict(scene)
+        if not scene_payload.get("cast"):
+            scene_payload["cast"] = next(
+                (item.get("cast") for item in scenes if isinstance(item.get("cast"), list) and item.get("cast")),
+                [],
+            )
+        for motion_frame in range(8):
             frame = work / f"scene_{index + 1:02d}_motion_{motion_frame + 1}.png"
-            create_scene_image(title, scene, index, frame, motion_frame=motion_frame)
+            render_keyframe(title, scene_payload, index, motion_frame, 8, frame)
             keyframes.append(frame)
-        remaining = duration
-        while remaining > 0.001:
-            for frame in keyframes:
-                if remaining <= 0.001:
-                    break
-                frame_duration = min(0.20, remaining)
-                entries.append((frame, frame_duration))
-                remaining -= frame_duration
+        frame_duration = duration / len(keyframes)
+        entries.extend((frame, frame_duration) for frame in keyframes)
         report(18 + int(17 * (index + 1) / len(scenes)))
 
     concat = work / "concat.txt"

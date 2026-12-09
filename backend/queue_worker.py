@@ -172,7 +172,7 @@ def enqueue_batch_jobs(batch_id: int) -> dict[str, Any]:
         if existing:
             raise ValueError("This batch already has jobs waiting or rendering.")
         items = db.execute(
-            """SELECT p.id,p.title,p.status,s.scenes_json,s.narration
+            """SELECT p.id,p.title,p.status,s.scenes_json,s.narration,s.hook
                FROM batch_items i JOIN projects p ON p.id=i.project_id
                LEFT JOIN project_scripts s ON s.project_id=p.id
                WHERE i.batch_id=? ORDER BY i.position""",
@@ -189,7 +189,12 @@ def enqueue_batch_jobs(batch_id: int) -> dict[str, Any]:
             if not item["scenes_json"]:
                 skipped.append({"project_id": item["id"], "title": item["title"], "reason": "No saved script."})
                 continue
-            script = {"scenes": json.loads(item["scenes_json"]), "narration": item["narration"] or ""}
+            script = {
+                "scenes": json.loads(item["scenes_json"]),
+                "narration": item["narration"] or "",
+                "hook": item["hook"] or "",
+                "point_of_view": "first_person",
+            }
             issues = validate_story(script)
             if issues:
                 skipped.append({"project_id": item["id"], "title": item["title"], "reason": "; ".join(issues)})

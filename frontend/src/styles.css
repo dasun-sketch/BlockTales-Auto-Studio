@@ -317,3 +317,8 @@ h1,h2,h3,p{margin-top:0}
 .scene-dialogue{margin:9px 0;padding:9px;background:#191a1c;border-radius:4px}
 .scene-dialogue p{margin:7px 0 0}
 .scene-dialogue p b{color:#e6d1d1}
+
+.command-box{display:flex;align-items:center;gap:9px;padding:10px;background:#111214;border:1px solid #343537;border-radius:5px;margin:10px 0 13px;min-width:0}
+.command-box code{flex:1;min-width:0;overflow-wrap:anywhere;color:#e5c9a5;font:10px/1.5 Consolas,monospace}
+.command-box .secondary-button{flex-shrink:0;height:30px}
+@media(max-width:760px){.command-box{align-items:flex-start;flex-direction:column}.command-box .secondary-button{align-self:flex-end}}

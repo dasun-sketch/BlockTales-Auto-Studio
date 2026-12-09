@@ -18,7 +18,7 @@ The current repository is already a functioning local-first creator studio found
 - Reference and production skill pack, format presets, OBS capture guide and Windows smoke-test checklist are included.
 - Batch queue validation now checks the saved story hook.
 
-GitHub Actions passed backend unit tests (including footage library and caption overlay tests) and the frontend production build on commit 1b4376dd3d1a277dc82aa699143c4555adf3f64c. The final changelog-only correction does not change runtime code. The Windows end-to-end render and YouTube OAuth flow remain untested on the target laptop.
+GitHub Actions passed backend unit tests (including footage library and caption overlay tests) and the frontend production build on commit 666e76fe8cd0b197cbe9a766f63243466e0d01f5. The final changelog-only correction does not change runtime code. The Windows end-to-end render and YouTube OAuth flow remain untested on the target laptop.
 
 ## Launch blockers to verify
 

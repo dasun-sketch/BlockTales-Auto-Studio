@@ -135,7 +135,6 @@ local function generate()
     if not decodedOk or type(data.scenes)~="table" or #data.scenes==0 then status.Text="The project has no valid scene manifest."; return end
     local old=workspace:FindFirstChild("BlockTalesGenerated"); if old then old:Destroy() end
     local root=Instance.new("Folder"); root.Name="BlockTalesGenerated"; root.Parent=workspace
-    local previous=ChangeHistoryService:GetWaypoint("Before BlockTales generation")
     for index,scene in ipairs(data.scenes) do buildScene(root,scene,data.cast or {},index) end
     installDirector(root)
     Selection:Set({root})

@@ -43,6 +43,18 @@ class SceneDirectorTests(unittest.TestCase):
         self.assertIn("TURN", actions)
         self.assertIn("LAUGH", actions)
 
+
+    def test_inferred_actions_keep_the_order_of_the_story_sentence(self):
+        plan = compile_scene_director({
+            "duration": 8,
+            "characters": ["BT-001"],
+            "action": "ROOK laughs, then runs toward the gate, then points at the sign.",
+        })
+        self.assertEqual(
+            [event["action"] for event in plan["actions"]],
+            ["LAUGH", "RUN", "POINT"],
+        )
+
     def test_explicit_action_events_take_precedence(self):
         explicit = [{"actor_id": "BT-002", "action": "WAVE", "start_seconds": 1.0}]
         plan = compile_scene_director({

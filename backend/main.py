@@ -26,6 +26,7 @@ from backend.media_engine import EXPORT_DIR, find_ffmpeg, render_short, synthesi
 from backend.story_engine import build_story, validate_story
 from backend.youtube_service import credentials_status, connect_youtube, save_client_secret, upload_video as youtube_upload
 from backend.roblox_media import finalize_roblox_capture
+from backend.scene_director import compile_scene_director
 from backend.queue_worker import (
     enqueue_batch_jobs, pause_batch_jobs, resume_batch_jobs, retry_render_job,
     queue_snapshot, start_worker, stop_worker,
@@ -759,9 +760,18 @@ def roblox_manifest(project_id: int):
     issues = validate_story(script)
     if issues:
         raise HTTPException(status_code=409, detail={"message": "The saved script is not ready for scene generation.", "issues": issues})
+    default_cast = [
+        {"id": "BT-001", "name": "ROOK", "hair": "Institutional white", "shirt": "Really black", "accent": "Crimson"},
+        {"id": "BT-002", "name": "MILO", "hair": "Brown", "shirt": "Teal", "accent": "White"},
+        {"id": "BT-003", "name": "JAYDEN", "hair": "Black", "shirt": "Really red", "accent": "Black"},
+        {"id": "BT-004", "name": "MS. REED", "hair": "Dark stone grey", "shirt": "Bright blue", "accent": "Dark stone grey"},
+    ]
+    scenes_source = script.get("scenes", [])
+    cast = next((item.get("cast") for item in scenes_source
+                 if isinstance(item.get("cast"), list) and item.get("cast")), default_cast)
     scenes = []
-    for index, scene in enumerate(script.get("scenes", []), start=1):
-        scenes.append({
+    for index, scene in enumerate(scenes_source, start=1):
+        scene_payload = {
             "index": index,
             "beat": str(scene.get("beat", f"Scene {index}"))[:40],
             "location": str(scene.get("location", "Blocktown"))[:100],
@@ -770,19 +780,19 @@ def roblox_manifest(project_id: int):
             "duration": max(3, min(18, int(scene.get("duration", 8) or 8))),
             "characters": [str(value)[:24] for value in scene.get("characters", ["BT-001"])[:5]],
             "narration": str(scene.get("narration", ""))[:1800],
-            "dialogue": scene.get("dialogue", [])[:8],
-        })
+            "dialogue": scene.get("dialogue", [])[:8] if isinstance(scene.get("dialogue", []), list) else [],
+            "shots": scene.get("shots", [])[:8] if isinstance(scene.get("shots", []), list) else [],
+            "action_events": scene.get("action_events", [])[:24] if isinstance(scene.get("action_events", []), list) else [],
+            "sfx": scene.get("sfx", [])[:12] if isinstance(scene.get("sfx", []), list) else [],
+        }
+        scene_payload["director"] = compile_scene_director(scene_payload, cast)
+        scenes.append(scene_payload)
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "project_id": project_id,
         "title": str(project["title"])[:120],
         "narration": str(script.get("narration", ""))[:12000],
-        "cast": [
-            {"id": "BT-001", "name": "ROOK", "hair": "Institutional white", "shirt": "Really black", "accent": "Crimson"},
-            {"id": "BT-002", "name": "MILO", "hair": "Brown", "shirt": "Teal", "accent": "White"},
-            {"id": "BT-003", "name": "JAYDEN", "hair": "Black", "shirt": "Really red", "accent": "Black"},
-            {"id": "BT-004", "name": "MS. REED", "hair": "Dark stone grey", "shirt": "Bright blue", "accent": "Dark stone grey"},
-        ],
+        "cast": cast,
         "scenes": scenes,
         "render_profile": {"width": 720, "height": 1280, "fps": 30},
     }

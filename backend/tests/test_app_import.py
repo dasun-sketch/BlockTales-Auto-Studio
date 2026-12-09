@@ -23,6 +23,9 @@ class AppImportTests(unittest.TestCase):
         self.assertIn("/api/queue/jobs/{job_id}/retry", routes)
         self.assertIn("/api/backup", routes)
         self.assertIn("/api/characters/rook/assets/{slot}", routes)
+        self.assertIn("/api/footage", routes)
+        self.assertIn("/api/footage/{asset_id}/file", routes)
+        self.assertIn("/api/footage/{asset_id}", routes)
 
 
 if __name__ == "__main__":

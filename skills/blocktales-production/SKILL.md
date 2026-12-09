@@ -43,7 +43,7 @@ For lightweight 2.5D scenes, add motion inside the frame where the source assets
 - Beat sheet and scene-by-scene shot list
 - Asset manifest with rights/source fields
 - Voice preview
-- Rendered MP4 and thumbnail
+- Rendered MP4 with scene-synced captions and thumbnail
 - QA checklist with pass/fail notes
 - YouTube metadata draft
 - Publishing approval record

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   Activity, ArrowUpRight, BookOpen, Boxes, Check, ChevronDown, Clapperboard,
-  Download, FileVideo, FolderKanban, Gauge, Layers3, Mic2, Plus, RefreshCw,
+  Download, FileVideo, FolderKanban, Gauge, Layers3, Mic2, Plus, RefreshCw, Film,
   Settings2, ShieldCheck, Sparkles, Upload, Video, WandSparkles, X, Save,
   Play, AlertTriangle, Clock3
 } from "lucide-react";
@@ -12,6 +12,7 @@ const nav = [
   { label: "Story Studio", icon: BookOpen },
   { label: "Character Studio", icon: Boxes },
   { label: "Scene Studio", icon: Layers3 },
+  { label: "Footage Library", icon: Film },
   { label: "Voice Studio", icon: Mic2 },
   { label: "Video Studio", icon: Clapperboard },
   { label: "Batch Manager", icon: FolderKanban },
@@ -222,7 +223,7 @@ export default function App() {
       <nav className="nav-list">{nav.map(({label,icon:Icon})=><button key={label} className={`nav-item ${section===label?"selected":""}`} onClick={()=>setSection(label)}><Icon size={17}/><span>{label}</span></button>)}</nav>
       <div className="sidebar-bottom"><button className={`nav-item ${section==="Settings"?"selected":""}`} onClick={()=>setSection("Settings")}><Settings2 size={17}/><span>Settings</span></button>
         <div className="profile-card"><div className="profile-avatar">BT</div><div className="profile-copy"><strong>BlockTales</strong><span>Creator workspace</span></div><ChevronDown size={15}/></div>
-        <div className="version">LOCAL BUILD · v0.6.0</div>
+        <div className="version">LOCAL BUILD · v0.8.0</div>
       </div>
     </aside>
 
@@ -241,6 +242,7 @@ export default function App() {
         {section==="Story Studio"&&<StoryStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} selectedProject={selectedProject} script={script} setScript={setScript} onGenerate={generateScript} onSave={saveScript} onDelete={deleteProject} onApprove={()=>approveProject(selectedId)} busy={busy}/>}
         {section==="Character Studio"&&<CharacterStudio onNotice={setNotice}/>}
         {section==="Scene Studio"&&<SceneStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} script={script} updateScene={updateScene} onSave={saveScript} busy={busy}/>}
+        {section==="Footage Library"&&<FootageLibrary onNotice={setNotice}/> }
         {section==="Voice Studio"&&<VoiceStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} script={script} setScript={setScript} onVoice={settings=>runAction("voice",settings)} busy={busy}/>}
         {section==="Video Studio"&&<VideoStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} exportsList={exportsList} onRender={()=>runAction("render")} busy={busy} capabilities={capabilities}/>}
         {section==="Batch Manager"&&<BatchManager batches={batches} projects={projects} queue={queue} onCreate={()=>setModal("batch")} onAssign={assignProject} onRun={runBatch} onPause={id=>controlBatch(id,"pause")} onResume={id=>controlBatch(id,"resume")} onRetry={retryJob} busy={busy}/>}
@@ -367,7 +369,69 @@ function CharacterStudio({onNotice}){
     <aside className="studio-side"><Panel title="Asset library" subtitle={assets.length+" uploaded image(s)"}>{assets.length?<div className="asset-grid">{assets.map(asset=><div className="asset-item" key={asset.name}><img src={API+asset.url+"?v="+asset.updated_at} alt={asset.name}/><strong>{asset.name}</strong><span>{Math.max(1,Math.round(asset.size_bytes/1024))} KB</span><button type="button" className="asset-remove" onClick={()=>removeAsset(asset.name)}>Remove</button></div>)}</div>:<p className="muted">No character images yet. Import the reference sheet to install the main views in one step.</p>}</Panel><Panel title="Permanent identity rules" subtitle="Keep these consistent across every appearance."><ul className="identity-list"><li>White / silver messy spiky hair</li><li>Black hoodie with small white star emblem</li><li>Charcoal pants and white sneakers</li><li>Light neutral skin and expressive dark eyes</li><li>Consistent face and body proportions</li></ul></Panel><Panel title="Renderer behaviour" subtitle="How these assets are used"><p className="muted small">Scene renders prefer the matching expression, then the idle image, then the front reference. Thumbnails prefer the selected expression and fall back to the front view.</p></Panel></aside>
   </div>;
 }
-function SceneStudio({projects,selectedId,setSelectedId,script,updateScene,onSave,busy}){return <Panel title="Scene planner" subtitle="Edit the visual direction and narration beat for each scene."><ProjectPicker projects={projects} selectedId={selectedId} setSelectedId={setSelectedId}/>{!script?<Empty title="No scene plan available" desc="Choose a project and generate its story in Story Studio first."/>:<><div className="scene-grid">{script.scenes?.map((scene,i)=><div className="scene-card" key={i}><div className="scene-card-top"><span>SCENE {String(i+1).padStart(2,"0")}</span><b>{scene.beat}</b><span>{scene.duration||5}s</span></div><label className="field-label">NARRATION<textarea rows="3" value={scene.narration||""} onChange={e=>updateScene(i,"narration",e.target.value)}/></label><label className="field-label">VISUAL DIRECTION<textarea rows="3" value={scene.visual||""} onChange={e=>updateScene(i,"visual",e.target.value)}/></label></div>)}</div><button className="primary-button" onClick={onSave} disabled={!!busy}><Save size={15}/> Save scene plan</button></>}</Panel>}
+function SceneStudio({projects,selectedId,setSelectedId,script,updateScene,onSave,busy}){
+  const [footage,setFootage]=useState([]);
+  const [footageError,setFootageError]=useState("");
+  useEffect(()=>{api("/api/footage").then(result=>setFootage(result.assets||[])).catch(error=>setFootageError(error.message));},[]);
+  const usable=footage.filter(asset=>["owned","permission","licensed"].includes(asset.rights_status));
+  return <Panel title="Scene planner" subtitle="Edit the visual direction and assign rights-cleared gameplay footage to individual scenes."><ProjectPicker projects={projects} selectedId={selectedId} setSelectedId={setSelectedId}/>{!script?<Empty title="No scene plan available" desc="Choose a project and generate its story in Story Studio first."/>:<><div className="scene-grid">{script.scenes?.map((scene,i)=><div className="scene-card" key={i}><div className="scene-card-top"><span>SCENE {String(i+1).padStart(2,"0")}</span><b>{scene.beat}</b><span>{scene.duration||5}s</span></div><label className="field-label">NARRATION<textarea rows="3" value={scene.narration||""} onChange={e=>updateScene(i,"narration",e.target.value)}/></label><label className="field-label">VISUAL DIRECTION<textarea rows="3" value={scene.visual||""} onChange={e=>updateScene(i,"visual",e.target.value)}/></label><label className="field-label">GAMEPLAY CLIP<select value={scene.footage_asset_id||""} onChange={e=>updateScene(i,"footage_asset_id",e.target.value?Number(e.target.value):null)}><option value="">Use procedural scene artwork</option>{usable.map(asset=><option key={asset.id} value={asset.id}>{asset.file_name} · {asset.rights_status}</option>)}</select></label></div>)}</div>{footageError&&<p className="muted small">Footage library unavailable: {footageError}</p>}<p className="muted small">Assigned clips are cropped to vertical 9:16 and looped or trimmed to the scene's narration duration. Clips marked Needs review cannot be assigned.</p><button className="primary-button" onClick={onSave} disabled={!!busy}><Save size={15}/> Save scene plan</button></>}</Panel>;
+}
+function FootageLibrary({onNotice}){
+  const [assets,setAssets]=useState([]);
+  const [file,setFile]=useState(null);
+  const [sourceUrl,setSourceUrl]=useState("");
+  const [creator,setCreator]=useState("");
+  const [rightsStatus,setRightsStatus]=useState("owned");
+  const [licenseName,setLicenseName]=useState("");
+  const [licenseUrl,setLicenseUrl]=useState("");
+  const [attribution,setAttribution]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [loading,setLoading]=useState(true);
+  const load=useCallback(async()=>{try{const result=await api("/api/footage");setAssets(result.assets||[]);setError("");}catch(e){setError(e.message);}finally{setLoading(false);}},[]);
+  useEffect(()=>{load();},[load]);
+  async function upload(event){
+    event.preventDefault();
+    if(!file)return setError("Choose a video file first.");
+    if(rightsStatus==="licensed"&&(!licenseName.trim()||!licenseUrl.trim()))return setError("Enter the license name and license URL.");
+    if(rightsStatus==="permission"&&(!creator.trim()&&!sourceUrl.trim()))return setError("Enter the creator name or source URL.");
+    const form=new FormData();
+    form.append("file",file);form.append("source_url",sourceUrl);form.append("creator",creator);
+    form.append("rights_status",rightsStatus);form.append("license_name",licenseName);
+    form.append("license_url",licenseUrl);form.append("attribution",attribution);
+    setBusy(true);setError("");
+    try{
+      const response=await fetch(API+"/api/footage",{method:"POST",body:form});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(result.detail||"Footage upload failed.");
+      setFile(null);event.target.reset();setSourceUrl("");setCreator("");setLicenseName("");setLicenseUrl("");setAttribution("");
+      await load();onNotice("Footage imported. Assign it to scenes in Scene Studio.");
+    }catch(e){setError(e.message);}finally{setBusy(false);}
+  }
+  async function remove(id){
+    if(!window.confirm("Delete this footage file from the local library?"))return;
+    try{await api("/api/footage/"+id,{method:"DELETE"});await load();onNotice("Footage asset deleted.");}
+    catch(e){setError(e.message);}
+  }
+  return <div className="content-grid">
+    <Panel title="Import gameplay footage" subtitle="Upload original Roblox captures or footage with documented permission or a suitable license. MP4, MOV, WebM and MKV are supported; maximum 250 MB per file.">
+      <form onSubmit={upload}>
+        <label className="field-label">VIDEO FILE<input type="file" accept="video/mp4,video/quicktime,video/webm,video/x-matroska,.mp4,.mov,.webm,.mkv" onChange={e=>setFile(e.target.files?.[0]||null)} required/></label>
+        <label className="field-label">RIGHTS STATUS<select value={rightsStatus} onChange={e=>setRightsStatus(e.target.value)}><option value="owned">I recorded / own this footage</option><option value="permission">I have creator permission</option><option value="licensed">Licensed for my intended use</option><option value="review">Needs review — do not use in renders</option></select></label>
+        <label className="field-label">CREATOR / PROVIDER<input value={creator} onChange={e=>setCreator(e.target.value)} placeholder="Your name or the footage creator"/></label>
+        <label className="field-label">SOURCE URL<input type="url" value={sourceUrl} onChange={e=>setSourceUrl(e.target.value)} placeholder="Where this footage came from (optional for owned footage)"/></label>
+        {rightsStatus==="licensed"&&<><label className="field-label">LICENSE NAME<input value={licenseName} onChange={e=>setLicenseName(e.target.value)} placeholder="License or provider plan"/></label><label className="field-label">LICENSE URL<input type="url" value={licenseUrl} onChange={e=>setLicenseUrl(e.target.value)} placeholder="Link to the applicable license"/></label></>}
+        <label className="field-label">REQUIRED ATTRIBUTION<input value={attribution} onChange={e=>setAttribution(e.target.value)} placeholder="Exact credit text, if required"/></label>
+        <button className="primary-button" type="submit" disabled={busy||!file}><Upload size={15}/>{busy?"Importing footage…":"Import to footage library"}</button>
+      </form>
+      {error&&<p className="muted small">{error}</p>}
+      <p className="muted small">Reference YouTube links are for analysis only. Do not download or reuse other creators' videos without permission.</p>
+    </Panel>
+    <Panel title="Local footage library" subtitle={loading?"Loading assets…":assets.length+" stored clip(s)"}>
+      {assets.length?<div className="export-list">{assets.map(asset=><div className="export-row" key={asset.id}><div className="project-icon"><Film size={17}/></div><div className="project-info"><strong>{asset.file_name}</strong><span>{asset.rights_status} · {(asset.size_bytes/1024/1024).toFixed(1)} MB · {asset.creator||"Creator not specified"}</span>{asset.license_name&&<small>{asset.license_name} · {asset.license_url}</small>}{asset.attribution&&<small>Credit: {asset.attribution}</small>}<video controls preload="metadata" style={{display:"block",width:"min(100%,220px)",marginTop:10,borderRadius:8}} src={API+asset.download_url}/></div><button className="secondary-button" type="button" onClick={()=>remove(asset.id)}>Delete</button></div>)}</div>:<Empty title="No footage imported" desc="Record Roblox gameplay or add clips you have permission to use."/>}
+    </Panel>
+  </div>;
+}
 function VoiceStudio({projects,selectedId,setSelectedId,script,setScript,onVoice,busy}){
   const [audioFile,setAudioFile]=useState("");
   const [voiceOptions,setVoiceOptions]=useState({voices:[],default_voice_id:""});

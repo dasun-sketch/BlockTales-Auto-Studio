@@ -76,7 +76,20 @@ def main():
     except subprocess.CalledProcessError as exc: raise SystemExit(f"FFmpeg capture failed: {exc.returncode}")
     finally: stop_play_solo()
     if not output.is_file() or output.stat().st_size<4096: raise SystemExit("Capture did not produce a valid video.")
-    print(f"Capture ready: {output}")
+    print(f"Raw capture ready: {output}")
+    finish_url = f"{a.api.rstrip('/')}/api/projects/{a.project_id}/roblox-capture"
+    try:
+        response = subprocess.run(
+            ["curl.exe", "-sS", "-X", "POST", finish_url, "-F", f"file=@{output}"],
+            check=True, capture_output=True, text=True, timeout=900,
+        )
+        finished = json.loads(response.stdout)
+        print("Finished Short: " + str(finished.get("download_url", "ready")))
+        print("Export: " + str(finished.get("file_name", "")))
+    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired, json.JSONDecodeError) as exc:
+        print(f"Automatic finishing failed: {exc}")
+        print("Raw capture is saved. Retry with curl.exe -X POST and -F file=@<capture.mp4>.")
+        raise SystemExit(2)
     print("Video-only capture. Add narration and captions in BlockTales before publishing.")
 
 if __name__=="__main__": main()

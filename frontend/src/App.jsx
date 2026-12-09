@@ -449,7 +449,10 @@ function VideoStudio({projects,selectedId,setSelectedId,exportsList,onRender,onP
       <ProjectPicker projects={projects} selectedId={selectedId} setSelectedId={setSelectedId}/>
       <div className="render-specs"><div><span>FRAME</span><b>720 × 1280</b></div><div><span>FRAME RATE</span><b>30 FPS</b></div><div><span>VIDEO</span><b>H.264</b></div><div><span>AUDIO</span><b>AAC</b></div></div>
       <div className="render-warning"><AlertTriangle size={16}/><span>Current output uses procedural block-world scenes, camera movement and optional uploaded ROOK pose overlays. It is not a fully rigged 3D character animation or captured Roblox gameplay.</span></div>
-      <button className="primary-button" onClick={onRender} disabled={!selectedId||!!busy||!capabilities?.ffmpeg}><Clapperboard size={15}/>{busy==="render"?"Rendering…":"Render selected project"}</button>
+      <div className="render-actions">
+        <button className="primary-button" onClick={onProduce} disabled={!selectedId||!!busy||!capabilities?.ffmpeg}><WandSparkles size={15}/>{busy==="produce"?"Generating story and video…":"Generate complete Short"}</button>
+        <button className="secondary-button" onClick={onRender} disabled={!selectedId||!!busy||!capabilities?.ffmpeg}><Clapperboard size={15}/>{busy==="render"?"Rendering…":"Render saved script"}</button>
+      </div>
       <div className="thumbnail-tools"><button className="secondary-button" onClick={makeThumbnail} disabled={!selectedId||thumbnailBusy}><WandSparkles size={14}/>{thumbnailBusy?"Creating thumbnail…":"Create YouTube thumbnail"}</button>{thumbnailError&&<p className="muted small">{thumbnailError}</p>}{thumbnail&&<div className="thumbnail-preview"><img src={API+thumbnail.download_url} alt="Generated BlockTales YouTube thumbnail"/><a className="download-link" href={API+thumbnail.download_url} download={thumbnail.file_name}><Download size={14}/> Download 1280 × 720 thumbnail</a></div>}</div>
       {!capabilities?.ffmpeg&&<p className="muted small">FFmpeg is not currently detected. Install it and add ffmpeg.exe to PATH.</p>}
     </Panel>

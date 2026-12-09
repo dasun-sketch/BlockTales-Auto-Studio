@@ -81,13 +81,15 @@ def compile_scene_director(scene: dict[str, Any], cast: list[dict[str, Any]] | N
                 match = min(matches, key=lambda item: item.start())
                 candidates.append((match.start(), token, match.group(0)))
         candidates.sort(key=lambda item: item[0])
-        for sequence_index, (_, token, matched_text) in enumerate(candidates[:4]):
+        planned_actions = candidates[:4]
+        action_span = max(0.8, min(2.8, duration / max(1, len(planned_actions))))
+        for sequence_index, (_, token, matched_text) in enumerate(planned_actions):
             actor = actor_ids[min(sequence_index, len(actor_ids) - 1)]
             action_events.append({
                 "actor_id": actor,
                 "action": token,
-                "start_seconds": round(min(duration - 0.5, sequence_index * 0.65), 2),
-                "duration_seconds": round(max(0.8, min(2.8, duration / max(1, min(3, len(actor_ids))))), 2),
+                "start_seconds": round(sequence_index * action_span, 2),
+                "duration_seconds": round(action_span, 2),
                 "intensity": 1.0,
                 "source_text": matched_text,
             })

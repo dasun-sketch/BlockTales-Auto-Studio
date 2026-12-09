@@ -2,24 +2,24 @@
 
 **Every Block Has a Story.**
 
-Release: **0.7.0**
+Release: **0.8.0**
 
 A local-first production workspace for developing original Roblox-style animated mini-stories. Designed for Windows laptops with modest hardware, sequential rendering, offline fallbacks, and explicit publishing approval.
 
 ## Production features
 
 - React + Vite creator interface and FastAPI local API.
-- SQLite project library for ideas, scripts, scenes, batches, exports and upload history.
-- Hybrid story generation: optional OpenRouter model with an offline template fallback.
+- SQLite project library for ideas, scripts, scenes, rights-aware footage assets, batches, exports and upload history.
+- Hybrid story generation: optional OpenRouter model with premise-aware offline story archetypes for mystery, competition, friendship/conflict and general premises.
 - **First-person ROOK narration by default:** every story is told directly by ROOK using an "I / me / my" voice, like a personal Roblox story Short. Online drafts that drift into detached third-person narration are rejected in favour of the local first-person fallback.
 - Character-led story packages with a persistent cast bible, first-person ROOK narration, attributed character dialogue, scene locations/actions, camera directions, shot lists and sound-effect cues.
 - Hybrid online story writing validates the cast and stageable storyboard; offline fallback supplies a seven-beat mini-story template.
 - ROOK (BT-001) character reference library with one-step reference-sheet import (front, side, back, idle and action crops), transparent-background extraction, safe pose/expression replacement, plus a built-in procedural stand-in with beat-specific idle, surprised, angry and happy poses.
 - Selectable Windows SAPI narrator with per-project voice, speaking-rate and volume settings; voice choices are used for both WAV previews and final MP4 renders.
-- Pillow-based vertical scene composition with looping four-keyframe ROOK idle motion, camera movement, one-click 1280×720 YouTube thumbnail generation, and FFmpeg H.264/AAC export.
+- Pillow-based vertical scene composition with looping four-keyframe ROOK idle motion, camera movement, rights-aware imported gameplay clips assigned per scene, one-click 1280×720 YouTube thumbnail generation, and FFmpeg H.264/AAC export.
 - Narration-aware scene timing and uniquely named export versions, so re-renders do not overwrite older files.
 - Persistent sequential render queue with job history, automatic recovery of interrupted jobs, pause/resume, retry for failed jobs, duplicate-render protection, and live FFmpeg progress.
-- In-studio MP4 preview and export review before download or publishing.
+- Local footage library with source, creator, rights status, license and attribution records; only owned, permissioned or licensed clips can be assigned to scenes.\n- In-studio MP4 preview and export review before download or publishing.
 - Portable full-project backup download covering the SQLite database, exports and character assets; external credentials are intentionally excluded.
 - Safe ROOK asset replacement and per-slot deletion.
 - Story-based YouTube metadata drafts for editable titles, descriptions, hashtags and tags.
@@ -31,7 +31,7 @@ A local-first production workspace for developing original Roblox-style animated
 
 This is a functioning creator studio, not a cloud rendering farm. It is optimized for one local render at a time to avoid overwhelming lower-spec laptops.
 
-- **2.5D maturity:** current renderer composes scene cards and uses camera movement. It is not a fully rigged 3D/2.5D character animation system, and it does not create authentic Roblox gameplay footage.
+- **2.5D maturity:** the renderer composes procedural scene cards and uses camera movement. It is not a fully rigged 3D/2.5D character animation system and does not capture Roblox gameplay. Imported, rights-cleared gameplay clips can be assigned per scene and are cropped/looped or trimmed during render.
 - **ROOK artwork:** uploaded images are used as reference/pose images. They are not automatically rigged. Supply approved ROOK artwork to avoid the geometric placeholder.
 - **Voice acting:** the current audio engine still synthesizes the combined ROOK narration using one selected Windows SAPI voice. Supporting-character dialogue is stored as attributed performance direction, but is not yet separately voice-cast or lip-synced.
 - **Real-life stories:** generated drafts are not fact-checked. ROOK narrates as a storyteller and must not imply he witnessed a real event; verify sources, identities, dates, permissions and claims before publication.

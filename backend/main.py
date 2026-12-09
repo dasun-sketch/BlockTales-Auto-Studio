@@ -747,6 +747,46 @@ def get_settings():
     }
 
 
+@app.get("/api/roblox/manifest/{project_id}")
+def roblox_manifest(project_id: int):
+    """Return a compact, validated scene manifest for the official Studio plugin."""
+    with get_connection() as db:
+        project = _project_or_404(db, project_id)
+        script = _get_script(db, project_id)
+    if not script:
+        raise HTTPException(status_code=404, detail="Generate a story script before sending it to Roblox Studio.")
+    issues = validate_story(script)
+    if issues:
+        raise HTTPException(status_code=409, detail={"message": "The saved script is not ready for scene generation.", "issues": issues})
+    scenes = []
+    for index, scene in enumerate(script.get("scenes", []), start=1):
+        scenes.append({
+            "index": index,
+            "beat": str(scene.get("beat", f"Scene {index}"))[:40],
+            "location": str(scene.get("location", "Blocktown"))[:100],
+            "action": str(scene.get("action", scene.get("visual", "")))[:500],
+            "camera": str(scene.get("camera", "medium shot"))[:160],
+            "duration": max(3, min(18, int(scene.get("duration", 8) or 8))),
+            "characters": [str(value)[:24] for value in scene.get("characters", ["BT-001"])[:5]],
+            "narration": str(scene.get("narration", ""))[:1800],
+            "dialogue": scene.get("dialogue", [])[:8],
+        })
+    return {
+        "schema_version": 1,
+        "project_id": project_id,
+        "title": str(project["title"])[:120],
+        "narration": str(script.get("narration", ""))[:12000],
+        "cast": [
+            {"id": "BT-001", "name": "ROOK", "hair": "Institutional white", "shirt": "Really black", "accent": "Crimson"},
+            {"id": "BT-002", "name": "MILO", "hair": "Brown", "shirt": "Teal", "accent": "White"},
+            {"id": "BT-003", "name": "JAYDEN", "hair": "Black", "shirt": "Really red", "accent": "Black"},
+            {"id": "BT-004", "name": "MS. REED", "hair": "Dark stone grey", "shirt": "Bright blue", "accent": "Dark stone grey"},
+        ],
+        "scenes": scenes,
+        "render_profile": {"width": 720, "height": 1280, "fps": 30},
+    }
+
+
 @app.get("/api/capabilities")
 def capabilities():
     return {"story_engine": "OpenRouter + local template fallback" if openrouter_configured() else "local templates (configure OPENROUTER_API_KEY for online AI)", "openrouter_configured": openrouter_configured(), "voice_engine": "Windows SAPI via pyttsx3",

@@ -37,36 +37,99 @@ def build_story(title, concept, story_type="fiction"):
         dialogue = [[] for _ in lines]
         cast = [ROOK_CAST[0]]
     else:
-        lines = [
-          ("HOOK","At my school, everyone thought Milo had stolen the money for our class trip. I knew he hadn't—but I was the only person willing to say it."),
-          ("SETUP","The money had been in an envelope in Ms. Reed's classroom. By lunch, it was gone. There were thirty students in that room, but somehow everyone had already decided Milo was guilty. He'd been the last one near the teacher's desk."),
-          ("PROBLEM","Milo kept saying he hadn't touched it. Jayden laughed and asked why he was getting so defensive. I told him to shut up, which probably didn't help. Then Ms. Reed said if the money wasn't found by the end of the day, the trip would be cancelled."),
-          ("ESCALATION","I checked the classroom, the hallway and even the lost-property box. Milo barely spoke to me. When I finally caught up with him outside the canteen, he said, 'You believe them too, don't you?' I didn't know what to say. That hurt more than I expected."),
-          ("TWIST","After school, I went back to return a book. I noticed the envelope sticking out of a pile of worksheets on Ms. Reed's desk. It hadn't been stolen at all. Someone had collected the papers and accidentally carried it with them."),
-          ("CLIMAX","I ran to the staff room and found Ms. Reed checking the envelopes. The money was all there. Jayden went quiet when she told the class what happened. I expected Milo to make a huge scene, but he just picked up his bag and walked out."),
-          ("PAYOFF","I caught him by the school gate and apologised for not standing up for him sooner. He shrugged and said, 'You did eventually.' We still went on the trip. But the next time everyone starts blaming someone, I'm asking for proof first. And honestly, Jayden still owes Milo an apology.")
-        ]
-        disclaimer = "Original fictional story set in an everyday Roblox-style town. Characters and events are fictional."
-        locations = ["Blocktown Secondary School classroom","school corridor at lunchtime","classroom doorway","school canteen courtyard","teacher's desk after school","school staff room and hallway","school gate at sunset"]
-        actions = [
-          "ROOK stands beside MILO as classmates whisper and point across an ordinary classroom.",
-          "Students pack their bags while ROOK notices the empty place where the class-trip envelope had been.",
-          "JAYDEN challenges MILO in front of classmates; ROOK steps between them.",
-          "ROOK searches the corridor and lost-property shelf, then finds MILO sitting alone outside the canteen.",
-          "ROOK returns a library book and spots a familiar envelope beneath a stack of worksheets.",
-          "ROOK rushes into the staff room as MS. REED checks the recovered class-trip money.",
-          "ROOK catches MILO at the school gate; the two friends walk home together as the school day ends."
-        ]
-        dialogue = [
-          [],
-          [{"speaker_id":"BT-003","speaker":"JAYDEN","line":"Funny how Milo was the last one at the desk.","emotion":"accusing"}],
-          [{"speaker_id":"BT-002","speaker":"MILO","line":"I didn't take anything. Why would I?","emotion":"hurt"},{"speaker_id":"BT-001","speaker":"ROOK","line":"Maybe stop accusing him when you don't know what happened.","emotion":"defensive"}],
-          [{"speaker_id":"BT-002","speaker":"MILO","line":"You believe them too, don't you?","emotion":"disappointed"}],
-          [{"speaker_id":"BT-001","speaker":"ROOK","line":"Wait... that's the envelope.","emotion":"surprised"}],
-          [{"speaker_id":"BT-004","speaker":"MS. REED","line":"It's all here. Nobody stole anything. We owe Milo an apology.","emotion":"relieved"}],
-          [{"speaker_id":"BT-001","speaker":"ROOK","line":"I should've stood up for you sooner. I'm sorry.","emotion":"sincere"},{"speaker_id":"BT-002","speaker":"MILO","line":"You did eventually. Just don't make me wait that long next time.","emotion":"forgiving"}]
-        ]
-        cast = ROOK_CAST
+        lower = subject.lower()
+        if any(word in lower for word in ("door", "secret", "hidden", "mystery", "mysterious", "disappear", "missing room")):
+            lines = [
+              ("HOOK",f"At my school, the whole mystery started with one thing: {subject}. The strange part was that someone had written my name on the other side."),
+              ("SETUP","I showed Milo after the final bell. He laughed and said it was probably an old storage space, but the handle was warm and we could hear a phone ringing behind it."),
+              ("PROBLEM","Before I could open it, Jayden appeared and told us the room had been sealed for years. He said students who went inside always got blamed when something went missing. That was a pretty specific warning."),
+              ("ESCALATION","Milo wanted to leave. I wanted answers. We checked the hallway noticeboard, found an old photograph of the same doorway, and noticed one student had been carefully cut out of the picture."),
+              ("TWIST","Inside was not a monster or a secret laboratory. It was an old student radio room, full of recordings and letters. One recording explained why the room had been closed: someone had taken the blame for a mistake that was never theirs."),
+              ("CLIMAX","I recognised the name on the letter. It belonged to Ms. Reed, who had been a student here. I could have posted the recording and embarrassed her, but instead I took the letter to her and let her explain."),
+              ("PAYOFF","She thanked us for bringing it back. Milo said the whole mystery was just a very dramatic lost-and-found. Maybe he was right. But the next morning, a new note appeared on the door. This time it had Milo's name on it.")
+            ]
+            locations = ["Blocktown school basement corridor","empty school hallway after class","sealed classroom doorway","old noticeboard near the library","hidden student radio room","school staff room","basement door the next morning"]
+            actions = ["ROOK discovers a concealed door with his name written on it.","ROOK and MILO test the warm handle as a phone rings behind the door.","JAYDEN steps into the hallway and warns them away.","ROOK studies an old school photograph and spots the doorway.","ROOK opens the radio room and finds labelled tapes and a letter.","ROOK gives the letter to MS. REED instead of sharing it publicly.","ROOK and MILO return to find a new note addressed to MILO."]
+            dialogue = [
+              [],
+              [{"speaker_id":"BT-002","speaker":"MILO","line":"If a door is hiding in the school basement, maybe it wants to stay hidden.","emotion":"nervous"}],
+              [{"speaker_id":"BT-003","speaker":"JAYDEN","line":"You two really don't know what happened in there?","emotion":"warning"}],
+              [{"speaker_id":"BT-001","speaker":"ROOK","line":"Look at the photograph. That door was here the whole time.","emotion":"focused"}],
+              [{"speaker_id":"BT-002","speaker":"MILO","line":"Please tell me that's not our names on those tapes.","emotion":"uneasy"}],
+              [{"speaker_id":"BT-004","speaker":"MS. REED","line":"I wondered if anyone would ever find that room again.","emotion":"surprised"}],
+              [{"speaker_id":"BT-002","speaker":"MILO","line":"Nope. Your mystery. I'm not opening another door.","emotion":"comedic"}]
+            ]
+            cast = ROOK_CAST
+            disclaimer = "Original fictional mystery set in a Roblox-style school. Characters and events are fictional."
+        elif any(word in lower for word in ("rank", "competition", "contest", "challenge", "tournament", "last place", "worst")):
+            lines = [
+              ("HOOK",f"The whole school was talking about this: {subject}. I thought it would be my chance to prove everyone wrong. Instead, I got the lowest score in the entire school."),
+              ("SETUP","Everyone laughed when the results went up. Milo tried to cheer me up, but Jayden had already posted the ranking on the classroom board with my name circled in red."),
+              ("PROBLEM","I wanted to quit before the final round. Ms. Reed told me the score was not the same thing as my ability, but I was too embarrassed to listen. I decided I would win by doing something nobody expected."),
+              ("ESCALATION","I practised every afternoon and copied the techniques of the top students. The more I copied them, the worse I performed. Milo finally asked why I was trying to become someone else."),
+              ("TWIST","I watched the recording of my first attempt and noticed the one part everyone had laughed at was also the only part nobody else could do. I had been hiding my best skill because it looked different."),
+              ("CLIMAX","In the final round, I ignored the usual routine and built my whole performance around that skill. The room went quiet. Even Jayden stopped smiling. I did not get the highest score, but the judges changed the ranking after reviewing the rules."),
+              ("PAYOFF","I finished in the top three, and Milo said that was still better than the bottom one. He was right. I had spent the whole week trying to beat everyone else, when I should have been learning what made my own work different.")
+            ]
+            locations = ["school competition hall","classroom results board","empty school stage","community practice room","school media room","final competition stage","school courtyard after the results"]
+            actions = ["ROOK sees his name at the bottom of the competition ranking.","JAYDEN points at the result while MILO tries to comfort ROOK.","ROOK stands alone on the empty stage, considering quitting.","ROOK practises repeatedly while MILO watches from the doorway.","ROOK pauses a recording and notices an unusual detail in his performance.","ROOK performs confidently as the judges compare the final entries.","ROOK and MILO leave the hall together with the updated results."]
+            dialogue = [
+              [],
+              [{"speaker_id":"BT-003","speaker":"JAYDEN","line":"I didn't know the scoreboard went that low.","emotion":"mocking"},{"speaker_id":"BT-002","speaker":"MILO","line":"Ignore him. One bad score isn't your whole story.","emotion":"supportive"}],
+              [{"speaker_id":"BT-004","speaker":"MS. REED","line":"A ranking tells you where you placed today, not what you can become.","emotion":"calm"}],
+              [{"speaker_id":"BT-002","speaker":"MILO","line":"Why are you copying them? You're not supposed to be them.","emotion":"honest"}],
+              [{"speaker_id":"BT-001","speaker":"ROOK","line":"Wait. That's the part I should have kept.","emotion":"realising"}],
+              [{"speaker_id":"BT-003","speaker":"JAYDEN","line":"Okay... I didn't expect that.","emotion":"surprised"}],
+              [{"speaker_id":"BT-002","speaker":"MILO","line":"Top three. I'm framing the screenshot.","emotion":"playful"}]
+            ]
+            cast = ROOK_CAST
+            disclaimer = "Original fictional school competition story. Characters and events are fictional."
+        elif any(word in lower for word in ("stole", "stolen", "money", "betray", "betrayed", "accused", "blamed", "friend")):
+            lines = [
+              ("HOOK",f"Everyone blamed my best friend after this: {subject}. I knew there was more to the story, but I waited too long to defend him."),
+              ("SETUP","By lunchtime, the whole school had picked a side. Milo kept saying he had done nothing, while Jayden repeated the same accusation every time someone asked."),
+              ("PROBLEM","I wanted to believe Milo, but the evidence looked bad. Ms. Reed gave us until the end of the day to find out what really happened or the class event would be cancelled."),
+              ("ESCALATION","I checked the classroom, the corridor and the lost-property shelf. Milo finally asked if I believed everyone else more than I believed him. I had no answer, and that hurt more than the accusation."),
+              ("TWIST","I found a detail everyone had ignored: the missing item had been moved before Milo even entered the room. The timeline did not fit the story people were telling."),
+              ("CLIMAX","I showed Ms. Reed what I had found. She checked the records and confirmed Milo could not have done it. Jayden went quiet, and I realised I had helped the rumour spread by staying silent."),
+              ("PAYOFF","I apologised to Milo at the school gate. He forgave me, but he also told me not to wait until the truth was convenient. Next time, I would ask for proof before joining the crowd.")
+            ]
+            locations = ["Blocktown school classroom","school corridor at lunchtime","classroom doorway","school canteen courtyard","school records desk","school staff room","school gate at sunset"]
+            actions = ["ROOK stands beside MILO as classmates whisper and point.","JAYDEN repeats the accusation while MILO tries to explain.","ROOK watches the argument grow as MS. REED announces the deadline.","ROOK searches the corridor and finds MILO sitting alone.","ROOK compares the timeline with a sign-out sheet and spots a contradiction.","ROOK presents the evidence to MS. REED as JAYDEN listens.","ROOK apologises to MILO at the school gate."]
+            dialogue = [
+              [],
+              [{"speaker_id":"BT-003","speaker":"JAYDEN","line":"He was the last one near it. What else are we supposed to think?","emotion":"accusing"}],
+              [{"speaker_id":"BT-002","speaker":"MILO","line":"I didn't take anything. Why won't anyone listen?","emotion":"hurt"}],
+              [{"speaker_id":"BT-002","speaker":"MILO","line":"You believe them too, don't you?","emotion":"disappointed"}],
+              [{"speaker_id":"BT-001","speaker":"ROOK","line":"This was moved before Milo even got here.","emotion":"realising"}],
+              [{"speaker_id":"BT-004","speaker":"MS. REED","line":"The timeline proves Milo wasn't responsible.","emotion":"firm"}],
+              [{"speaker_id":"BT-001","speaker":"ROOK","line":"I should have stood up for you sooner. I'm sorry.","emotion":"sincere"},{"speaker_id":"BT-002","speaker":"MILO","line":"Just don't make me wait that long next time.","emotion":"forgiving"}]
+            ]
+            cast = ROOK_CAST
+            disclaimer = "Original fictional friendship drama set in a Roblox-style town. Characters and events are fictional."
+        else:
+            lines = [
+              ("HOOK",f"Our neighbourhood started arguing about one thing: {subject}. I thought it would be harmless, until one small detail changed everything."),
+              ("SETUP","At first, everyone treated it like a joke. Milo made fun of my theory, Jayden said I was overthinking it, and I nearly dropped the whole thing."),
+              ("PROBLEM","But the same strange detail kept appearing in places where it should not have been. When I asked people about it, their answers did not match."),
+              ("ESCALATION","I followed the clues through the neighbourhood and asked the people who were actually involved. Each answer made the situation more confusing, and Milo started to think I was wasting everyone's time."),
+              ("TWIST","The clues were connected, but not in the way I expected. Someone had been trying to fix a problem quietly, and our assumptions had made it look like something much worse."),
+              ("CLIMAX","I brought everyone together and showed them the order in which the events had happened. The person responsible finally explained what they were trying to do, and we had to decide whether to help or keep blaming them."),
+              ("PAYOFF","We fixed the problem together. Jayden admitted he had jumped to conclusions, and Milo said I should probably investigate fewer things before breakfast. I laughed, but I kept the first clue. Just in case.")
+            ]
+            locations = ["Blocktown neighbourhood street","corner shop after school","apartment courtyard","neighbourhood walkway","community noticeboard","town meeting room","street at sunset"]
+            actions = ["ROOK notices an unusual detail connected to the project premise.","ROOK explains the idea to MILO and JAYDEN outside a shop.","ROOK finds the same clue in a second location.","ROOK questions neighbours while MILO grows impatient.","ROOK discovers the clues point to a misunderstood attempt to help.","ROOK lays out the timeline for the neighbours.","ROOK and MILO walk home after the neighbourhood problem is resolved."]
+            dialogue = [
+              [],
+              [{"speaker_id":"BT-002","speaker":"MILO","line":"You know you could just ask someone instead of investigating everything.","emotion":"teasing"}],
+              [{"speaker_id":"BT-003","speaker":"JAYDEN","line":"That is the exact same mark. How is that possible?","emotion":"confused"}],
+              [{"speaker_id":"BT-002","speaker":"MILO","line":"If this turns out to be nothing, you're buying lunch.","emotion":"impatient"}],
+              [{"speaker_id":"BT-001","speaker":"ROOK","line":"Wait. They weren't hiding it. They were trying to fix it.","emotion":"realising"}],
+              [{"speaker_id":"BT-003","speaker":"JAYDEN","line":"I think we owe them an apology.","emotion":"ashamed"}],
+              [{"speaker_id":"BT-002","speaker":"MILO","line":"Next time, can we have one normal afternoon?","emotion":"playful"}]
+            ]
+            cast = ROOK_CAST
+            disclaimer = "Original fictional neighbourhood story. Characters and events are fictional."
     cameras = ["establishing wide then push-in on ROOK","natural classroom two-shot and insert","medium group shot then reaction close-up","tracking shot through school with quiet two-shot","close-up on envelope then ROOK reaction","quick tracking shot into staff room then group reaction","warm wide two-shot at school gate"]
     scenes=[]
     for i,(beat,line) in enumerate(lines):

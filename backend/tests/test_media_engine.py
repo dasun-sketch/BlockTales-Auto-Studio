@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops
 
-from backend.media_engine import HEIGHT, WIDTH, create_scene_image
+from backend.media_engine import HEIGHT, WIDTH, _caption_chunks, _draw_caption, _split_narration_by_scene, create_scene_image
 
 
 class MediaEngineTests(unittest.TestCase):
@@ -42,6 +42,26 @@ class MediaEngineTests(unittest.TestCase):
             create_scene_image("ROOK", scene, 0, second, motion_frame=2)
             with Image.open(first) as a, Image.open(second) as b:
                 self.assertIsNotNone(ImageChops.difference(a, b).getbbox())
+
+    def test_caption_chunks_split_narration_into_readable_groups(self):
+        chunks = _caption_chunks("I opened the door and everyone in the hallway suddenly disappeared")
+        self.assertEqual([len(chunk.split()) for chunk in chunks], [6, 5])
+
+    def test_caption_text_is_split_from_final_narration(self):
+        scenes = _split_narration_by_scene("one two three four five six seven eight nine", [1, 2])
+        self.assertEqual(scenes, ["one two three", "four five six seven eight nine"])
+
+    def test_caption_overlay_adds_visible_text_to_vertical_frame(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.png"
+            output = root / "captioned.jpg"
+            Image.new("RGB", (WIDTH, HEIGHT), (20, 20, 20)).save(source)
+            _draw_caption(source, "I opened the door and everything changed", output)
+            self.assertTrue(output.is_file())
+            with Image.open(source) as original, Image.open(output) as rendered:
+                self.assertEqual(rendered.size, (WIDTH, HEIGHT))
+                self.assertIsNotNone(ImageChops.difference(original, rendered).getbbox())
 
     def test_thumbnail_is_1280_by_720_jpeg(self):
         from backend.media_engine import create_thumbnail

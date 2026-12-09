@@ -12,10 +12,11 @@ from typing import Callable
 
 from PIL import Image, ImageDraw, ImageFont
 
-from backend.database import ROOT_DIR
+from backend.database import ROOT_DIR, get_connection
 
 
 EXPORT_DIR = ROOT_DIR / "exports"
+FOOTAGE_DIR = ROOT_DIR / "assets" / "footage"
 WORK_DIR = ROOT_DIR / "data" / "render_work"
 WIDTH, HEIGHT = 720, 1280
 
@@ -32,6 +33,67 @@ def _font(size: int, bold: bool = False):
             except OSError:
                 pass
     return ImageFont.load_default()
+
+
+def _caption_chunks(text: str, max_words: int = 6) -> list[str]:
+    words = (text or "").split()
+    return [" ".join(words[index:index + max_words]) for index in range(0, len(words), max_words)]
+
+
+def _split_narration_by_scene(narration: str, scene_weights: list[int]) -> list[str]:
+    words = (narration or "").split()
+    if not scene_weights:
+        return []
+    if not words:
+        return ["" for _ in scene_weights]
+    total_weight = max(1, sum(max(1, weight) for weight in scene_weights))
+    result = []
+    cursor = 0
+    for index, weight in enumerate(scene_weights):
+        if index == len(scene_weights) - 1:
+            end = len(words)
+        else:
+            count = max(1, round(len(words) * max(1, weight) / total_weight))
+            end = min(len(words), cursor + count)
+        result.append(" ".join(words[cursor:end]))
+        cursor = end
+    if cursor < len(words):
+        result[-1] = (result[-1] + " " + " ".join(words[cursor:])).strip()
+    return result
+
+
+def _draw_caption(source: Path, caption: str, output: Path) -> Path:
+    """Burn one high-contrast, lower-third caption into a frame."""
+    with Image.open(source) as opened:
+        base = opened.convert("RGBA")
+    overlay = Image.new("RGBA", base.size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+    font = _font(34, bold=True)
+    wrapped = textwrap.fill(caption.strip(), width=28)
+    bounds = draw.multiline_textbbox(
+        (0, 0), wrapped, font=font, spacing=6, align="center", stroke_width=2
+    )
+    text_width = bounds[2] - bounds[0]
+    text_height = bounds[3] - bounds[1]
+    pad_x, pad_y = 24, 15
+    box_width = min(WIDTH - 56, text_width + pad_x * 2)
+    box_height = text_height + pad_y * 2
+    left = (WIDTH - box_width) // 2
+    top = 1000 - box_height // 2
+    draw.rounded_rectangle(
+        (left, top, left + box_width, top + box_height),
+        radius=18, fill=(0, 0, 0, 178)
+    )
+    draw.multiline_text(
+        (WIDTH // 2, top + box_height // 2), wrapped, font=font,
+        fill=(255, 255, 255, 255), anchor="mm", align="center", spacing=6,
+        stroke_width=2, stroke_fill=(0, 0, 0, 230)
+    )
+    output.parent.mkdir(parents=True, exist_ok=True)
+    Image.alpha_composite(base, overlay).convert("RGB").save(output, quality=91)
+    return output
+
+
 
 
 def _draw_rook(draw: ImageDraw.ImageDraw, cx: int, ground: int, pose: str = "idle"):
@@ -401,25 +463,102 @@ def render_short(
 
     scene_weights = [max(1, len(str(scene.get("narration", "")).split())) for scene in scenes]
     total_weight = sum(scene_weights) or len(scenes)
+    scene_caption_texts = _split_narration_by_scene(narration, scene_weights)
+    if not any(scene_caption_texts):
+        scene_caption_texts = [scene.get("narration", "") for scene in scenes]
     entries = []
+    footage_cache: dict[int, Path] = {}
+    caption_cache: dict[tuple[str, str], Path] = {}
+    caption_serial = 0
+
+    def append_captioned(frame: Path, frame_duration: float, elapsed: float,
+                         duration: float, chunks: list[str]) -> None:
+        nonlocal caption_serial
+        if chunks:
+            chunk_index = min(len(chunks) - 1, int((elapsed / max(duration, 0.01)) * len(chunks)))
+            caption = chunks[chunk_index]
+            cache_key = (str(frame), caption)
+            caption_frame = caption_cache.get(cache_key)
+            if caption_frame is None:
+                caption_serial += 1
+                caption_frame = work / "captioned" / f"caption_{caption_serial:06d}.jpg"
+                _draw_caption(frame, caption, caption_frame)
+                caption_cache[cache_key] = caption_frame
+            entries.append((caption_frame, frame_duration))
+        else:
+            entries.append((frame, frame_duration))
+
     for index, scene in enumerate(scenes):
         duration = max(2.0, audio_duration * scene_weights[index] / total_weight)
-        # Four lightweight character keyframes form a looping idle/breathing sway.
-        # Reusing those frames in the concat list avoids repeatedly drawing the
-        # scene and keeps memory use low on integrated-graphics laptops.
-        keyframes = []
-        for motion_frame in range(4):
-            frame = work / f"scene_{index + 1:02d}_motion_{motion_frame + 1}.png"
-            create_scene_image(title, scene, index, frame, motion_frame=motion_frame)
-            keyframes.append(frame)
-        remaining = duration
-        while remaining > 0.001:
-            for frame in keyframes:
+        caption_chunks = _caption_chunks(scene_caption_texts[index])
+        raw_asset_id = scene.get("footage_asset_id")
+        if raw_asset_id not in (None, ""):
+            try:
+                asset_id = int(raw_asset_id)
+            except (TypeError, ValueError) as exc:
+                raise RuntimeError("A scene has an invalid footage asset selection.") from exc
+            if asset_id not in footage_cache:
+                with get_connection() as db:
+                    asset = db.execute(
+                        "SELECT file_path,rights_status FROM footage_assets WHERE id=?", (asset_id,)
+                    ).fetchone()
+                if asset is None or asset["rights_status"] not in {"owned", "permission", "licensed"}:
+                    raise RuntimeError("The selected footage is missing or has not passed its rights review.")
+                asset_path = Path(asset["file_path"]).resolve()
+                if not asset_path.is_file() or not asset_path.is_relative_to(FOOTAGE_DIR.resolve()):
+                    raise RuntimeError("The selected footage file is missing or outside the footage library.")
+                footage_cache[asset_id] = asset_path
+
+            # Convert assigned footage to low-cost still frames, then burn captions.
+            frames_dir = work / f"scene_{index + 1:02d}_footage"
+            shutil.rmtree(frames_dir, ignore_errors=True)
+            frames_dir.mkdir(parents=True, exist_ok=True)
+            frame_pattern = frames_dir / "frame_%05d.jpg"
+            extract = [
+                ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+                "-stream_loop", "-1", "-i", str(footage_cache[asset_id]),
+                "-t", f"{duration:.3f}",
+                "-vf", "fps=5,scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280",
+                "-q:v", "3", str(frame_pattern),
+            ]
+            try:
+                subprocess.run(extract, check=True, capture_output=True, text=True, timeout=180)
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+                detail = (getattr(exc, "stderr", "") or str(exc))[-800:]
+                raise RuntimeError("Could not prepare the selected gameplay clip: " + detail) from exc
+            footage_frames = sorted(frames_dir.glob("frame_*.jpg"))
+            if not footage_frames:
+                raise RuntimeError("The selected gameplay clip did not produce any usable frames.")
+            remaining = duration
+            elapsed = 0.0
+            for frame in footage_frames:
                 if remaining <= 0.001:
                     break
                 frame_duration = min(0.20, remaining)
-                entries.append((frame, frame_duration))
+                append_captioned(frame, frame_duration, elapsed, duration, caption_chunks)
                 remaining -= frame_duration
+                elapsed += frame_duration
+            if remaining > 0.001:
+                append_captioned(footage_frames[-1], remaining, elapsed, duration, caption_chunks)
+        else:
+            # Four lightweight character keyframes form a looping idle/breathing sway.
+            # Reusing those frames in the concat list avoids repeatedly drawing the
+            # scene and keeps memory use low on integrated-graphics laptops.
+            keyframes = []
+            for motion_frame in range(4):
+                frame = work / f"scene_{index + 1:02d}_motion_{motion_frame + 1}.png"
+                create_scene_image(title, scene, index, frame, motion_frame=motion_frame)
+                keyframes.append(frame)
+            remaining = duration
+            elapsed = 0.0
+            while remaining > 0.001:
+                for frame in keyframes:
+                    if remaining <= 0.001:
+                        break
+                    frame_duration = min(0.20, remaining)
+                    append_captioned(frame, frame_duration, elapsed, duration, caption_chunks)
+                    remaining -= frame_duration
+                    elapsed += frame_duration
         report(18 + int(17 * (index + 1) / len(scenes)))
 
     concat = work / "concat.txt"

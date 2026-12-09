@@ -2,23 +2,24 @@
 
 **Every Block Has a Story.**
 
-Release: **0.7.0**
+Release: **0.8.0**
 
 A local-first production workspace for developing original Roblox-style animated mini-stories. Designed for Windows laptops with modest hardware, sequential rendering, offline fallbacks, and explicit publishing approval.
 
 ## Production features
 
 - React + Vite creator interface and FastAPI local API.
-- SQLite project library for ideas, scripts, scenes, batches, exports and upload history.
-- Hybrid story generation: optional OpenRouter model with an offline template fallback.
+- SQLite project library for ideas, scripts, scenes, rights-aware footage assets, batches, exports and upload history.
+- Hybrid story generation: optional OpenRouter model with premise-aware offline story archetypes for mystery, competition, friendship/conflict and general premises.
 - **First-person ROOK narration by default:** every story is told directly by ROOK using an "I / me / my" voice, like a personal Roblox story Short. Online drafts that drift into detached third-person narration are rejected in favour of the local first-person fallback.
 - Character-led story packages with a persistent cast bible, first-person ROOK narration, attributed character dialogue, scene locations/actions, camera directions, shot lists and sound-effect cues.
-- Hybrid online story writing validates the cast and stageable storyboard; offline fallback supplies a seven-beat mini-story template.
+- Hybrid online story writing validates the cast and stageable storyboard; offline fallback selects from premise-aware seven-beat story archetypes.
 - ROOK (BT-001) character reference library with one-step reference-sheet import (front, side, back, idle and action crops), transparent-background extraction, safe pose/expression replacement, plus a built-in procedural stand-in with beat-specific idle, surprised, angry and happy poses.
 - Selectable Windows SAPI narrator with per-project voice, speaking-rate and volume settings; voice choices are used for both WAV previews and final MP4 renders.
-- Pillow-based vertical scene composition with looping four-keyframe ROOK idle motion, camera movement, one-click 1280×720 YouTube thumbnail generation, and FFmpeg H.264/AAC export.
-- Narration-aware scene timing and uniquely named export versions, so re-renders do not overwrite older files.
+- Pillow-based vertical scene composition with looping four-keyframe ROOK idle motion, camera movement, rights-aware imported gameplay clips assigned per scene (source clip audio is not used), one-click 1280×720 YouTube thumbnail generation, and FFmpeg H.264/AAC export.
+- Scene-synced auto captions burned into the video from the approved narration, narration-aware scene timing and uniquely named export versions.
 - Persistent sequential render queue with job history, automatic recovery of interrupted jobs, pause/resume, retry for failed jobs, duplicate-render protection, and live FFmpeg progress.
+- Local footage library with source, creator, rights status, license and attribution records; only owned, permissioned or licensed clips can be assigned to scenes.
 - In-studio MP4 preview and export review before download or publishing.
 - Portable full-project backup download covering the SQLite database, exports and character assets; external credentials are intentionally excluded.
 - Safe ROOK asset replacement and per-slot deletion.
@@ -31,7 +32,7 @@ A local-first production workspace for developing original Roblox-style animated
 
 This is a functioning creator studio, not a cloud rendering farm. It is optimized for one local render at a time to avoid overwhelming lower-spec laptops.
 
-- **2.5D maturity:** current renderer composes scene cards and uses camera movement. It is not a fully rigged 3D/2.5D character animation system, and it does not create authentic Roblox gameplay footage.
+- **2.5D maturity:** the renderer composes procedural scene cards and uses camera movement. It is not a fully rigged 3D/2.5D character animation system and does not capture Roblox gameplay. Imported, rights-cleared gameplay clips can be assigned per scene and are cropped/looped or trimmed during render.
 - **ROOK artwork:** uploaded images are used as reference/pose images. They are not automatically rigged. Supply approved ROOK artwork to avoid the geometric placeholder.
 - **Voice acting:** the current audio engine still synthesizes the combined ROOK narration using one selected Windows SAPI voice. Supporting-character dialogue is stored as attributed performance direction, but is not yet separately voice-cast or lip-synced.
 - **Real-life stories:** generated drafts are not fact-checked. ROOK narrates as a storyteller and must not imply he witnessed a real event; verify sources, identities, dates, permissions and claims before publication.
@@ -69,20 +70,22 @@ The studio opens at http://127.0.0.1:5173. API documentation is at http://127.0.
 ## First production workflow
 
 1. Create a project and describe the story concept.
-2. Generate a complete ROOK-led mini-story. Review the cast bible, character dialogue, scene locations, actions, camera directions and sound cues. Edit the narration so it sounds natural aloud.
+2. Generate a ROOK-led mini-story. Review the cast bible, dialogue, scene locations, actions, camera directions and sound cues. Edit the narration so it sounds natural aloud.
 3. Save and approve the script for production.
-4. Upload ROOK reference images in Character Studio.
-5. Generate a narration WAV and listen to it.
-6. Render one project directly in Video Studio, or add approved projects to a batch.
-7. In Batch Manager, queue approved projects. The persistent worker processes one video at a time.
-8. Review the exported MP4 before publishing.
-9. Connect YouTube and complete the separate upload approval flow.
+4. Import original or rights-cleared gameplay clips in Footage Library and record their source and rights details.
+5. Assign matching clips to scenes in Scene Studio. Unassigned scenes use procedural artwork.
+6. Upload ROOK reference images in Character Studio.
+7. Generate a narration WAV and listen to it.
+8. Render one project directly in Video Studio, or add approved projects to a batch.
+9. In Batch Manager, queue approved projects. The persistent worker processes one video at a time.
+10. Review the exported MP4 before publishing.
+11. Connect YouTube and complete the separate upload approval flow.
 
 See [Production workflow](docs/PRODUCTION_WORKFLOW.md) for the full checklist.
 
 ## Optional online story AI
 
-Open the .env file in the repository root and set your own OPENROUTER_API_KEY. OPENROUTER_MODEL defaults to openrouter/free. Leave the key blank to use the local first-person template generator. Online drafts are accepted only when each beat contains first-person narration. Never commit your .env file.
+Open the .env file in the repository root and set your own OPENROUTER_API_KEY. OPENROUTER_MODEL defaults to openrouter/free. Leave the key blank to use the local first-person premise-aware story archetypes. Online drafts are accepted only when each beat contains first-person narration. Never commit your .env file.
 
 ## YouTube publishing setup
 
@@ -110,6 +113,7 @@ ffmpeg -version
 - MP4 exports: exports/
 - Standalone narration WAVs: exports/audio/
 - ROOK assets: assets/characters/rook/
+- Gameplay footage: assets/footage/
 - OAuth credentials: secrets/ and data/
 
 Use Settings → Download full backup to create a portable archive. Keep .env and OAuth files private; they are not included in backups.
@@ -122,7 +126,7 @@ Use Settings → Download full backup to create a portable archive. Keep .env an
 | Tagline | Every Block Has a Story. |
 | Mascot / narrator | ROOK · BT-001 |
 | Story POV | First person, told by ROOK |
-| Visual direction | Procedural block-world scene composition with camera movement |
+| Visual direction | Procedural 2.5D scene artwork or imported rights-cleared gameplay clips |
 | Story AI | Hybrid online + local fallback |
 | Narration | Windows SAPI |
 | Publishing | Explicit approval required |

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   Activity, ArrowUpRight, BookOpen, Boxes, Check, ChevronDown, Clapperboard,
   Download, FileVideo, FolderKanban, Gauge, Layers3, Mic2, Plus, RefreshCw,
-  Settings2, ShieldCheck, Sparkles, Upload, Video, WandSparkles, X, Save,
+  Settings2, ShieldCheck, Sparkles, Upload, Video, WandSparkles, X, Save, Gamepad2,
   Play, AlertTriangle, Clock3
 } from "lucide-react";
 
@@ -14,6 +14,7 @@ const nav = [
   { label: "Scene Studio", icon: Layers3 },
   { label: "Voice Studio", icon: Mic2 },
   { label: "Video Studio", icon: Clapperboard },
+  { label: "Roblox Studio", icon: Gamepad2 },
   { label: "Batch Manager", icon: FolderKanban },
   { label: "Publishing", icon: Upload },
 ];
@@ -210,6 +211,7 @@ export default function App() {
     "Scene Studio":"Shape the visual beats that carry each story.",
     "Voice Studio":"Generate narration with your laptop's built-in speech engine.",
     "Video Studio":"Render, review and collect your vertical video exports.",
+    "Roblox Studio":"Build cinematic Roblox scenes, preview the timeline and capture the final Short.",
     "Batch Manager":"Organise projects into sequential production runs.",
     "Publishing":"Review exports and prepare your approved upload workflow.",
     "Settings":"Studio configuration and local engine status."
@@ -222,7 +224,7 @@ export default function App() {
       <nav className="nav-list">{nav.map(({label,icon:Icon})=><button key={label} className={`nav-item ${section===label?"selected":""}`} onClick={()=>setSection(label)}><Icon size={17}/><span>{label}</span></button>)}</nav>
       <div className="sidebar-bottom"><button className={`nav-item ${section==="Settings"?"selected":""}`} onClick={()=>setSection("Settings")}><Settings2 size={17}/><span>Settings</span></button>
         <div className="profile-card"><div className="profile-avatar">BT</div><div className="profile-copy"><strong>BlockTales</strong><span>Creator workspace</span></div><ChevronDown size={15}/></div>
-        <div className="version">LOCAL BUILD · v0.6.0</div>
+        <div className="version">LOCAL BUILD · v0.7.0</div>
       </div>
     </aside>
 
@@ -243,6 +245,7 @@ export default function App() {
         {section==="Scene Studio"&&<SceneStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} script={script} updateScene={updateScene} onSave={saveScript} busy={busy}/>}
         {section==="Voice Studio"&&<VoiceStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} script={script} setScript={setScript} onVoice={settings=>runAction("voice",settings)} busy={busy}/>}
         {section==="Video Studio"&&<VideoStudio projects={projects} selectedId={selectedId} setSelectedId={setSelectedId} exportsList={exportsList} onRender={()=>runAction("render")} busy={busy} capabilities={capabilities}/>}
+        {section==="Roblox Studio"&&<RobloxStudio selectedProject={selectedProject} selectedId={selectedId} script={script} health={health} capabilities={capabilities}/>}
         {section==="Batch Manager"&&<BatchManager batches={batches} projects={projects} queue={queue} onCreate={()=>setModal("batch")} onAssign={assignProject} onRun={runBatch} onPause={id=>controlBatch(id,"pause")} onResume={id=>controlBatch(id,"resume")} onRetry={retryJob} busy={busy}/>}
         {section==="Publishing"&&<Publishing exportsList={exportsList}/>}
         {section==="Settings"&&<Settings capabilities={capabilities}/>}
@@ -559,5 +562,43 @@ function Publishing({exportsList}){
     <Panel title="Upload history" subtitle="Videos uploaded by BlockTales Studio.">{published.length?<div className="export-list">{published.map(item=><div className="export-row" key={item.id}><div className="project-icon"><Upload size={17}/></div><div className="project-info"><strong>{item.file_name}</strong><span>{item.privacy_status} · {item.created_at}</span></div><a className="download-link" href={item.video_url} target="_blank" rel="noreferrer">Open video <ArrowUpRight size={14}/></a></div>)}</div>:<p className="muted">No uploads recorded yet.</p>}</Panel>
   </div>;
 }
+
+function RobloxStudio({selectedProject,selectedId,script,health,capabilities}){
+  const projectId=selectedId||"YOUR_PROJECT_ID";
+  const captureCommand=`python tools/roblox_capture.py --project-id ${projectId}`;
+  const manifestUrl=`${API}/api/roblox/manifest/${projectId}`;
+  async function copy(value){
+    try{await navigator.clipboard.writeText(value);}
+    catch{window.prompt("Copy this command:",value);}
+  }
+  return <div className="settings-workspace">
+    <div className="content-grid">
+      <Panel title="Cinematic production bridge" subtitle="Roblox Studio builds the 3D scenes. BlockTales handles story data, narration, captions and final MP4 finishing.">
+        <div className="setting-row"><span>Backend connection</span><strong>{health==="ok"?"Connected":"Offline"}</strong></div>
+        <div className="setting-row"><span>Selected project</span><strong>{selectedProject?selectedProject.title:"No project selected"}</strong></div>
+        <div className="setting-row"><span>Project ID</span><strong>{selectedId||"—"}</strong></div>
+        <div className="setting-row"><span>Saved script</span><strong>{script?.scenes?.length?`${script.scenes.length} scenes ready`:"Generate and save a story first"}</strong></div>
+        <div className="setting-row"><span>FFmpeg</span><strong>{capabilities?.ffmpeg?"Detected":"Not detected — install before capture"}</strong></div>
+        <div className="setting-row"><span>Publishing</span><strong>Manual approval only</strong></div>
+      </Panel>
+      <Panel title="Capture command" subtitle="Run this from PowerShell in the BlockTales repository folder after pressing Play in Studio.">
+        <div className="command-box"><code>{captureCommand}</code><button className="secondary-button" onClick={()=>copy(captureCommand)}>Copy</button></div>
+        <p className="muted small">The helper waits for the separate Roblox game window, records the scene timeline, uploads the raw MP4 to the local API and finishes it with narration and captions.</p>
+        <div className="command-box"><code>{manifestUrl}</code><button className="secondary-button" onClick={()=>copy(manifestUrl)}>Copy</button></div>
+      </Panel>
+    </div>
+    <Panel title="Production checklist" subtitle="Follow these steps in order.">
+      <div className="oauth-steps">
+        <div className="oauth-step"><b>01</b><div><strong>Save a valid story</strong><span>Choose the project in Story Studio, generate the script, review it and save it. Project ID: {selectedId||"select a project"}.</span></div></div>
+        <div className="oauth-step"><b>02</b><div><strong>Install the Cinematic Builder plugin</strong><span>Use the separate plugin source file; keep your original BlockTales Scene Builder as a fallback.</span><a href="https://github.com/dasun-sketch/BlockTales-Auto-Studio/blob/feat/cinematic-roblox-production/roblox-plugin/BlockTalesCinematicBuilder.plugin.lua" target="_blank" rel="noreferrer">Open Cinematic Builder source <ArrowUpRight size={13}/></a></div></div>
+        <div className="oauth-step"><b>03</b><div><strong>Enable HTTP Requests</strong><span>Roblox Studio → Game Settings → Security → Allow HTTP Requests.</span></div></div>
+        <div className="oauth-step"><b>04</b><div><strong>Build and preview scenes</strong><span>Click Build Cinematic → enter the project ID → Build Cinematic Scenes → press F5. Generated scenes appear under Workspace → BlockTalesCinematicGenerated.</span></div></div>
+        <div className="oauth-step"><b>05</b><div><strong>Capture and finish</strong><span>Save the place, press F5, then run the copied PowerShell command. The finished video appears in Video Studio / Exports.</span><a href="https://github.com/dasun-sketch/BlockTales-Auto-Studio/blob/feat/cinematic-roblox-production/docs/CINEMATIC_ROBLOX_BUILDER.md" target="_blank" rel="noreferrer">Open full setup and troubleshooting guide <ArrowUpRight size={13}/></a></div></div>
+      </div>
+    </Panel>
+    {!selectedId&&<div className="notice">Select or create a project first. The capture command will automatically include its numeric project ID.</div>}
+  </div>;
+}
+
 function Settings({capabilities}){const rows=[["Channel","BlockTales"],["Tagline","Every Block Has a Story."],["Visual style","Procedural block-world scene composition"],["Story engine",capabilities?.openrouter_configured?"OpenRouter online + local fallback":"Local templates (add an OpenRouter key for online AI)"],["Voice engine","Selectable Windows SAPI voice · rate and volume controls"],["Publishing","Manual approval required"],["Export","720 × 1280 · 30 FPS · H.264"],["Mascot","ROOK · BT-001 — procedural scene + uploaded pose overlays"],["Render queue","Persistent SQLite queue · sequential · pause / resume / retry"]];return <div className="settings-workspace"><div className="content-grid"><Panel title="Studio defaults" subtitle="Current project configuration.">{rows.map(([k,v])=><div className="setting-row" key={k}><span>{k}</span><strong>{v}</strong></div>)}</Panel><Panel title="Engine diagnostics" subtitle="Detected local capabilities.">{Object.entries(capabilities||{}).map(([k,v])=><div className="setting-row" key={k}><span>{k.replaceAll("_"," ")}</span><strong>{String(v)}</strong></div>)}</Panel></div><Panel title="Project backup" subtitle="Download your project library, exports and character assets in one portable archive."><div className="backup-row"><div><strong>Local backup archive</strong><p className="muted small">Includes the SQLite database, exported videos, narration audio and ROOK assets. OAuth tokens, client secrets and API keys are deliberately excluded.</p></div><a className="primary-button backup-button" href={API+"/api/backup"} download><Download size={15}/> Download full backup</a></div></Panel></div>}
 

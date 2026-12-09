@@ -7,6 +7,7 @@ import re
 import sqlite3
 import shutil
 import tempfile
+import uuid
 import zipfile
 from datetime import datetime
 from contextlib import asynccontextmanager
@@ -443,6 +444,8 @@ def add_project_to_batch(batch_id: int, project_id: int):
 
 
 CHARACTER_ASSET_DIR = ROOT_DIR / "assets" / "characters" / "rook"
+FOOTAGE_DIR = ROOT_DIR / "assets" / "footage"
+ALLOWED_VIDEO_TYPES = {".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm", ".mkv": "video/x-matroska"}
 ALLOWED_IMAGE_TYPES = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}
 
 
@@ -547,6 +550,114 @@ def retry_job(job_id: int):
         message = str(exc)
         status = 404 if message == "Render job not found." else 409
         raise HTTPException(status_code=status, detail=message) from exc
+
+
+@app.get("/api/footage")
+def list_footage_assets():
+    FOOTAGE_DIR.mkdir(parents=True, exist_ok=True)
+    with get_connection() as db:
+        rows = db.execute("SELECT * FROM footage_assets ORDER BY created_at DESC, id DESC").fetchall()
+    assets = []
+    for row in rows:
+        item = dict(row)
+        path = Path(item["file_path"]).resolve()
+        if not path.is_file() or not path.is_relative_to(FOOTAGE_DIR.resolve()):
+            continue
+        item["size_bytes"] = path.stat().st_size
+        item["download_url"] = f"/api/footage/{item['id']}/file"
+        assets.append(item)
+    return {"assets": assets, "count": len(assets)}
+
+
+@app.post("/api/footage", status_code=201)
+async def upload_footage_asset(
+    file: UploadFile = File(...),
+    source_url: str = Form(default=""),
+    creator: str = Form(default=""),
+    rights_status: str = Form(...),
+    license_name: str = Form(default=""),
+    license_url: str = Form(default=""),
+    attribution: str = Form(default=""),
+):
+    extension = Path(file.filename or "").suffix.lower()
+    if extension not in ALLOWED_VIDEO_TYPES:
+        raise HTTPException(status_code=415, detail="Upload an MP4, MOV, WebM or MKV video.")
+    if rights_status not in {"owned", "permission", "licensed", "review"}:
+        raise HTTPException(status_code=400, detail="Choose Owned, Permission, Licensed or Needs review.")
+    if rights_status == "licensed" and (not license_name.strip() or not license_url.strip()):
+        raise HTTPException(status_code=400, detail="Licensed footage requires the license name and license URL.")
+    if rights_status == "permission" and not (creator.strip() or source_url.strip()):
+        raise HTTPException(status_code=400, detail="Permissioned footage needs a creator name or source URL.")
+
+    FOOTAGE_DIR.mkdir(parents=True, exist_ok=True)
+    original_name = Path(file.filename or f"clip{extension}").name.replace("\\", "_").replace("/", "_")[:90]
+    file_name = f"{uuid.uuid4().hex[:12]}_{original_name}"
+    target = (FOOTAGE_DIR / file_name).resolve()
+    if not target.is_relative_to(FOOTAGE_DIR.resolve()):
+        raise HTTPException(status_code=400, detail="Invalid footage filename.")
+    size_bytes = 0
+    try:
+        with target.open("wb") as output:
+            while True:
+                chunk = await file.read(1024 * 1024)
+                if not chunk:
+                    break
+                size_bytes += len(chunk)
+                if size_bytes > 250 * 1024 * 1024:
+                    raise HTTPException(status_code=413, detail="Footage files must be 250 MB or smaller.")
+                output.write(chunk)
+        if size_bytes < 1024:
+            raise HTTPException(status_code=400, detail="The uploaded video is empty or too small.")
+        with get_connection() as db:
+            cursor = db.execute(
+                """INSERT INTO footage_assets(file_name,file_path,source_url,creator,rights_status,
+                   license_name,license_url,attribution) VALUES(?,?,?,?,?,?,?,?)""",
+                (file_name, str(target), source_url.strip()[:1000], creator.strip()[:200],
+                 rights_status, license_name.strip()[:200], license_url.strip()[:1000],
+                 attribution.strip()[:1000]),
+            )
+            asset_id = cursor.lastrowid
+    except Exception:
+        target.unlink(missing_ok=True)
+        raise
+    finally:
+        await file.close()
+    return {"id": asset_id, "file_name": file_name, "rights_status": rights_status,
+            "size_bytes": size_bytes, "download_url": f"/api/footage/{asset_id}/file"}
+
+
+@app.get("/api/footage/{asset_id}/file")
+def get_footage_file(asset_id: int):
+    with get_connection() as db:
+        row = db.execute("SELECT file_path,file_name FROM footage_assets WHERE id=?", (asset_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Footage asset not found.")
+    path = Path(row["file_path"]).resolve()
+    if not path.is_file() or not path.is_relative_to(FOOTAGE_DIR.resolve()):
+        raise HTTPException(status_code=404, detail="Footage file is missing.")
+    media_type = ALLOWED_VIDEO_TYPES.get(path.suffix.lower(), "application/octet-stream")
+    return FileResponse(path, media_type=media_type, filename=row["file_name"])
+
+
+@app.delete("/api/footage/{asset_id}", status_code=204)
+def delete_footage_asset(asset_id: int):
+    with get_connection() as db:
+        row = db.execute("SELECT file_path FROM footage_assets WHERE id=?", (asset_id,)).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Footage asset not found.")
+        marker = f'"footage_asset_id": {asset_id}'
+        scripts = db.execute("SELECT scenes_json FROM project_scripts").fetchall()
+        for script in scripts:
+            try:
+                scenes = json.loads(script["scenes_json"])
+            except (TypeError, ValueError):
+                continue
+            if any(str(scene.get("footage_asset_id", "")) == str(asset_id) for scene in scenes):
+                raise HTTPException(status_code=409, detail="This clip is assigned to a scene. Remove the scene assignment before deleting it.")
+        db.execute("DELETE FROM footage_assets WHERE id=?", (asset_id,))
+    path = Path(row["file_path"]).resolve()
+    if path.is_file() and path.is_relative_to(FOOTAGE_DIR.resolve()):
+        path.unlink(missing_ok=True)
 
 
 @app.get("/api/characters/rook/assets")

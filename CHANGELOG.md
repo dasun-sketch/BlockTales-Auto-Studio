@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.0 — 2026-12-09
+
+- Replaced the repeated offline fiction fallback with premise-aware seven-beat archetypes for mystery, competition, friendship/conflict and general premises.
+- Added a local footage library with source, creator, rights status, license and attribution metadata.
+- Added per-scene assignment of owned, permissioned or licensed clips and a lightweight FFmpeg 9:16 crop/loop/trim path.
+- Added a Footage Library UI and scene-level gameplay clip selector.
+- Added tests for footage listing, local-path privacy, assigned-asset deletion protection and unassigned-asset deletion.
+- Added original BlockTales production skills for reference analysis, shot direction, 2.5D scene planning, footage rights and format presets.
+- Documented the supplied YouTube references, a sample video breakdown, OBS capture guidance and the Windows launch smoke test.
+- Fixed batch queue validation to include the saved story hook when checking approved scripts.
+
 ## Unreleased
 - Reworked story generation around original character-led Roblox mini-stories with ROOK as first-person narrator.
 - Added reusable ROOK/MILO/antagonist cast bible, character personality and visual identity descriptions, voice direction, scene locations, visible actions, camera framing, shot lists, attributed dialogue and sound-effect cues.

@@ -25,7 +25,8 @@ class SceneDirectorTests(unittest.TestCase):
         self.assertEqual([item["actor_id"] for item in plan["actors"]], ["BT-001", "BT-002"])
         self.assertEqual(plan["actions"][0]["action"], "RUN")
         self.assertIn("POINT", [item["action"] for item in plan["actions"]])
-        self.assertEqual(plan["shots"][0]["camera_action"], "LOW_ANGLE")
+        self.assertEqual(plan["shots"][0]["framing"], "LOW_ANGLE")
+        self.assertEqual(plan["shots"][0]["camera_action"], "TRACKING")
         self.assertEqual(plan["audio"]["sfx"], ["footsteps", "door creak"])
 
     def test_explicit_action_events_take_precedence(self):

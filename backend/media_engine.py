@@ -40,6 +40,28 @@ def _caption_chunks(text: str, max_words: int = 6) -> list[str]:
     return [" ".join(words[index:index + max_words]) for index in range(0, len(words), max_words)]
 
 
+def _split_narration_by_scene(narration: str, scene_weights: list[int]) -> list[str]:
+    words = (narration or "").split()
+    if not scene_weights:
+        return []
+    if not words:
+        return ["" for _ in scene_weights]
+    total_weight = max(1, sum(max(1, weight) for weight in scene_weights))
+    result = []
+    cursor = 0
+    for index, weight in enumerate(scene_weights):
+        if index == len(scene_weights) - 1:
+            end = len(words)
+        else:
+            count = max(1, round(len(words) * max(1, weight) / total_weight))
+            end = min(len(words), cursor + count)
+        result.append(" ".join(words[cursor:end]))
+        cursor = end
+    if cursor < len(words):
+        result[-1] = (result[-1] + " " + " ".join(words[cursor:])).strip()
+    return result
+
+
 def _draw_caption(source: Path, caption: str, output: Path) -> Path:
     """Burn one high-contrast, lower-third caption into a frame."""
     with Image.open(source) as opened:
@@ -441,6 +463,9 @@ def render_short(
 
     scene_weights = [max(1, len(str(scene.get("narration", "")).split())) for scene in scenes]
     total_weight = sum(scene_weights) or len(scenes)
+    scene_caption_texts = _split_narration_by_scene(narration, scene_weights)
+    if not any(scene_caption_texts):
+        scene_caption_texts = [scene.get("narration", "") for scene in scenes]
     entries = []
     footage_cache: dict[int, Path] = {}
     caption_cache: dict[tuple[str, str], Path] = {}
@@ -465,7 +490,7 @@ def render_short(
 
     for index, scene in enumerate(scenes):
         duration = max(2.0, audio_duration * scene_weights[index] / total_weight)
-        caption_chunks = _caption_chunks(scene.get("narration", ""))
+        caption_chunks = _caption_chunks(scene_caption_texts[index])
         raw_asset_id = scene.get("footage_asset_id")
         if raw_asset_id not in (None, ""):
             try:

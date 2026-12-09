@@ -21,7 +21,7 @@ This Windows helper captures the separate Roblox Play Solo game client, not the 
 python tools/roblox_capture.py --project-id 12
 ```
 
-Replace 12 with the project ID. The helper waits for the separate Roblox game window, sizes it to a portrait-friendly viewport, captures the scene sequence using FFmpeg, and stops the Studio test session when capture finishes.
+Replace 12 with the project ID. The helper waits for the separate Roblox game window, sizes it to a portrait-friendly viewport, captures the scene sequence using FFmpeg, stops the Studio test session, then automatically uploads the capture with curl.exe so BlockTales can add narration and captions.
 
 Optional arguments: --api, --ffmpeg, --output, and --wait-seconds. The default output directory is exports/roblox/.
 

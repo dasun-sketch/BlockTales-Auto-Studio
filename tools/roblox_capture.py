@@ -80,7 +80,7 @@ def main():
     finish_url = f"{a.api.rstrip('/')}/api/projects/{a.project_id}/roblox-capture"
     try:
         response = subprocess.run(
-            ["curl.exe", "-sS", "-X", "POST", finish_url, "-F", f"file=@{output}"],
+            ["curl.exe", "--fail", "-sS", "-X", "POST", finish_url, "-F", f"file=@{output}"],
             check=True, capture_output=True, text=True, timeout=900,
         )
         finished = json.loads(response.stdout)

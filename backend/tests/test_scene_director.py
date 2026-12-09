@@ -29,6 +29,20 @@ class SceneDirectorTests(unittest.TestCase):
         self.assertEqual(plan["shots"][0]["camera_action"], "TRACKING")
         self.assertEqual(plan["audio"]["sfx"], ["footsteps", "door creak"])
 
+
+    def test_compiles_emotion_and_secondary_action_cues(self):
+        plan = compile_scene_director({
+            "duration": 9,
+            "characters": ["BT-001", "BT-002"],
+            "action": "ROOK panics, dodges the falling sign, then turns toward MILO and laughs.",
+            "camera": "wide tracking shot",
+        })
+        actions = [event["action"] for event in plan["actions"]]
+        self.assertIn("FEAR", actions)
+        self.assertIn("DODGE", actions)
+        self.assertIn("TURN", actions)
+        self.assertIn("LAUGH", actions)
+
     def test_explicit_action_events_take_precedence(self):
         explicit = [{"actor_id": "BT-002", "action": "WAVE", "start_seconds": 1.0}]
         plan = compile_scene_director({
